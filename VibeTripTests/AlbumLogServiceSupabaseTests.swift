@@ -252,7 +252,7 @@ final class AlbumLogServiceSupabaseTests: XCTestCase {
             let path = request.url?.path ?? ""
             switch (request.httpMethod, path) {
             case ("POST", Path.createAlbumLog):
-                return SupabaseStub.response(Self.errorJSON, statusCode: 400, for: request)
+                return SupabaseStub.response(Self.rejectedJSON, statusCode: 400, for: request)
             case ("POST", _) where path.hasPrefix(Path.logImagesObjectPrefix):
                 return SupabaseStub.response(Self.uploadJSON, for: request)
             case ("DELETE", Path.removeLogImages):
@@ -280,6 +280,33 @@ final class AlbumLogServiceSupabaseTests: XCTestCase {
             switch (request.httpMethod, path) {
             case ("POST", Path.createAlbumLog):
                 throw URLError(.networkConnectionLost)
+            case ("POST", _) where path.hasPrefix(Path.logImagesObjectPrefix):
+                return SupabaseStub.response(Self.uploadJSON, for: request)
+            case ("DELETE", Path.removeLogImages):
+                return SupabaseStub.response("[]", for: request)
+            default:
+                throw URLError(.badServerResponse)
+            }
+        }
+
+        do {
+            try await sut.saveLog(request: Self.makeSaveRequest(photoCount: 2))
+            XCTFail("에러가 throw되어야 합니다")
+        } catch {}
+
+        let requests = SupabaseStubURLProtocol.capturedRequests
+        XCTAssertEqual(Self.uploadedPaths(in: requests).count, 2)
+        XCTAssertFalse(requests.contains { $0.httpMethod == "DELETE" })
+    }
+
+    // 오류 코드 없는 오류 응답(게이트웨이 등, 저장 여부 알 수 없음) -> 올린 사진 유지 후 throw
+    func test_saveLog_errorWithoutCode_keepsUploadedPhotos() async throws {
+        try await SupabaseStub.signIn(client, memberId: Constants.memberId)
+        SupabaseStubURLProtocol.handler = { request in
+            let path = request.url?.path ?? ""
+            switch (request.httpMethod, path) {
+            case ("POST", Path.createAlbumLog):
+                return SupabaseStub.response(Self.errorJSON, statusCode: 502, for: request)
             case ("POST", _) where path.hasPrefix(Path.logImagesObjectPrefix):
                 return SupabaseStub.response(Self.uploadJSON, for: request)
             case ("DELETE", Path.removeLogImages):
@@ -361,7 +388,7 @@ final class AlbumLogServiceSupabaseTests: XCTestCase {
             let path = request.url?.path ?? ""
             switch (request.httpMethod, path) {
             case ("POST", Path.updateAlbumLog):
-                return SupabaseStub.response(Self.errorJSON, statusCode: 400, for: request)
+                return SupabaseStub.response(Self.rejectedJSON, statusCode: 400, for: request)
             case ("POST", _) where path.hasPrefix(Path.logImagesObjectPrefix):
                 return SupabaseStub.response(Self.uploadJSON, for: request)
             case ("DELETE", Path.removeLogImages):
@@ -483,6 +510,9 @@ final class AlbumLogServiceSupabaseTests: XCTestCase {
     // MARK: - Helpers
 
     private static let errorJSON = #"{"message":"server error"}"#
+    // DB가 요청을 거절한 응답 (PostgREST는 오류 코드를 함께 반환)
+    private static let rejectedJSON =
+        #"{"code":"42501","message":"new row violates row-level security policy","details":null,"hint":null}"#
     // 삭제된 사진 경로 목록(배열) 대신 객체가 와서 해석할 수 없는 응답
     private static let undecodableJSON = "{}"
     private static let notFoundJSON =
