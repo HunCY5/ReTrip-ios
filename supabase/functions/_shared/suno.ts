@@ -2,6 +2,7 @@
 // - 이미지 분석 결과(제목·스타일·가사)로 커스텀 모드 생성을 요청하고 작업 식별자(taskId)를 받음
 // - 생성 결과는 콜백 URL로 전달됨 (콜백 URL에 검증 토큰 포함)
 
+import { timingSafeEqual } from "jsr:@std/crypto@1/timing-safe-equal";
 import { type Genre, hasLyrics, type VocalGender } from "./genre.ts";
 import type { ImageAnalysis } from "./gemini.ts";
 
@@ -9,6 +10,12 @@ const SUNO_GENERATE_URL = "https://api.sunoapi.org/api/v1/generate";
 const SUNO_CALLBACK_FUNCTION_PATH = "/functions/v1/suno-callback";
 export const SUNO_CALLBACK_TOKEN_PARAM = "token";
 const SUNO_SUCCESS_CODE = 200;
+
+// 콜백 종류 (text·first는 중간 단계, complete만 최종 결과)
+const SunoCallbackType = {
+  complete: "complete",
+  error: "error",
+} as const;
 
 // 생성 가중치 (기존 서버와 같은 값)
 const STYLE_WEIGHT = 0.65;
@@ -93,4 +100,59 @@ export async function requestMusicGeneration(
     throw new Error(`Suno request failed: ${response.status}`);
   }
   return parseSunoTaskId(await response.json());
+}
+
+// 완료 콜백 해석 결과
+// - completed: 생성 완료 (첫 번째 곡 사용)
+// - failed: 생성 실패 또는 결과 없음
+// - ignored: 중간 단계 콜백이거나 작업 식별자가 없는 요청
+export type SunoCallbackResult =
+  | { kind: "completed"; taskId: string; audioUrl: string }
+  | { kind: "failed"; taskId: string }
+  | { kind: "ignored" };
+
+export function parseSunoCallback(body: unknown): SunoCallbackResult {
+  const callback = body as {
+    code?: unknown;
+    data?: { callbackType?: unknown; task_id?: unknown; data?: unknown };
+  };
+  const taskId = callback?.data?.task_id;
+  if (typeof taskId !== "string" || !taskId) {
+    return { kind: "ignored" };
+  }
+
+  const callbackType = callback.data?.callbackType;
+  if (
+    callback.code !== SUNO_SUCCESS_CODE ||
+    callbackType === SunoCallbackType.error
+  ) {
+    return { kind: "failed", taskId };
+  }
+  if (callbackType !== SunoCallbackType.complete) {
+    return { kind: "ignored" };
+  }
+
+  const tracks = callback.data?.data;
+  const audioUrl = Array.isArray(tracks)
+    ? (tracks[0] as { audio_url?: unknown })?.audio_url
+    : undefined;
+  if (typeof audioUrl !== "string" || !audioUrl) {
+    return { kind: "failed", taskId };
+  }
+  return { kind: "completed", taskId, audioUrl };
+}
+
+// 콜백 URL의 검증 토큰 확인 (응답 시간으로 토큰을 추측하지 못하게 고정 시간 비교)
+export function isValidCallbackToken(
+  received: string | null,
+  expected: string,
+): boolean {
+  if (!received) {
+    return false;
+  }
+  const encoder = new TextEncoder();
+  const receivedBytes = encoder.encode(received);
+  const expectedBytes = encoder.encode(expected);
+  return receivedBytes.length === expectedBytes.length &&
+    timingSafeEqual(receivedBytes, expectedBytes);
 }
