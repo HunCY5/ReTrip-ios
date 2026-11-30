@@ -375,10 +375,12 @@ final class AlbumService: AlbumServiceProtocol {
     }
 
     // DB가 요청을 거절해 변경이 반영되지 않았음이 확실한지 판단
-    // - PostgREST 오류 응답: 요청 트랜잭션이 롤백됨 -> true
-    // - 네트워크 오류·게이트웨이 오류·응답 해석 실패: 반영 여부를 알 수 없음 -> false
+    // - 오류 코드가 있는 PostgREST 오류 응답: 요청 트랜잭션이 롤백됨 -> true
+    // - 네트워크 오류·응답 해석 실패: 반영 여부를 알 수 없음 -> false
+    // - 오류 코드가 없는 오류 응답: 게이트웨이 등 DB 앞단의 오류일 수 있어 반영 여부를 알 수 없음 -> false
     private static func isRejectedByDatabase(_ error: Error) -> Bool {
-        error is PostgrestError
+        guard let postgrestError = error as? PostgrestError else { return false }
+        return postgrestError.code != nil
     }
 
     // 로그 삭제 후 사진 파일 정리
