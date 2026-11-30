@@ -1,5 +1,6 @@
 # develop 대상 PR이 열리면 Claude Code가 한 번 리뷰한다.
 # 리뷰 결과는 참고용이며 머지를 막지 않는다.
+# 줄 단위 지적은 CodeRabbit이 맡으므로, 결과는 요약 코멘트 하나로만 남긴다.
 name: Claude Review
 
 on:
@@ -49,8 +50,7 @@ jobs:
 
             작성 방식:
             - 지적은 최대 7개까지, 심각한 순으로 골라 주세요.
-            - 특정 코드의 문제는 `mcp__github_inline_comment__create_inline_comment`(confirmed: true)로 해당 줄에 남기고, 코멘트 첫머리에 심각도(🚨/⚠️/💡)를 표시해 주세요.
-            - 전체 요약은 `gh pr comment`로 코멘트 하나에 아래 형식 그대로 남겨 주세요.
+            - 줄 단위 코멘트는 남기지 말고, 모든 지적을 `gh pr comment`로 코멘트 하나에 아래 형식 그대로 남겨 주세요.
             - 각 항목은 "`파일:라인` 문제 — 이유 / 고치는 방법" 형태로 쓰고, 해당 항목이 없는 섹션에는 "없음"이라고 써 주세요.
             - 지적할 문제가 전혀 없으면 한 줄 평가에 "리뷰 결과 특이사항 없음"이라고 쓰고 세 섹션 모두 "없음"으로 남겨 주세요.
             - 취향 차이나 포맷팅 지적은 생략해 주세요.
@@ -64,4 +64,5 @@ jobs:
             ### ⚠️ 권장
             ### 💡 참고
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --disallowedTools "mcp__github_inline_comment__create_inline_comment"
