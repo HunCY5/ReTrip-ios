@@ -215,26 +215,53 @@ async function generateMusic(
         })
         .eq("album_id", album.id),
     );
-
-    // 처음 생성할 때만 제목 저장 (재생성 시 사용자가 정한 제목 유지)
-    if (!album.title) {
-      await throwIfError(
-        admin.from("album").update({ title: analysis.title }).eq(
-          "id",
-          album.id,
-        ),
-      );
-    }
     console.log(`[generate-music] requested albumId=${album.id}`);
+
+    await saveAnalyzedTitle(admin, album, analysis.title);
   } catch (error) {
     console.error(`[generate-music] failed albumId=${album.id}`, error);
-    const { error: updateError } = await admin
-      .from("album_music")
-      .update({ status: MusicStatus.failed })
-      .eq("album_id", album.id);
-    if (updateError) {
-      console.error("[generate-music] failed to mark failure", updateError);
-    }
+    await markMusicFailed(admin, album.id);
+  }
+}
+
+// 처음 생성할 때만 분석 제목 저장
+// - 재생성이거나 그 사이 사용자가 제목을 저장했다면 사용자 제목 유지
+// - 음악 생성 요청은 이미 끝났으므로 제목 저장에 실패해도 음악 상태는 그대로 둠
+async function saveAnalyzedTitle(
+  admin: SupabaseClient,
+  album: AlbumRow,
+  title: string,
+): Promise<void> {
+  if (album.title) {
+    return;
+  }
+  const { error } = await admin
+    .from("album")
+    .update({ title })
+    .eq("id", album.id)
+    .is("title", null);
+  if (error) {
+    console.error(
+      `[generate-music] title save failed albumId=${album.id}`,
+      error,
+    );
+  }
+}
+
+// 작업 식별자를 저장하기 전의 생성 중 음악만 실패로 반영
+// (콜백으로 이미 반영된 결과나 다른 요청의 생성 상태는 유지)
+async function markMusicFailed(
+  admin: SupabaseClient,
+  albumId: number,
+): Promise<void> {
+  const { error } = await admin
+    .from("album_music")
+    .update({ status: MusicStatus.failed })
+    .eq("album_id", albumId)
+    .eq("status", MusicStatus.creating)
+    .is("task_id", null);
+  if (error) {
+    console.error("[generate-music] failed to mark failure", error);
   }
 }
 
