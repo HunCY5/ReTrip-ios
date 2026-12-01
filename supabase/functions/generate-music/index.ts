@@ -17,6 +17,7 @@ import {
   createUserClient,
   requireEnv,
 } from "../_shared/supabase.ts";
+import { isMemberFilePath } from "../_shared/storagePath.ts";
 import { parseGenerateMusicRequest } from "./request.ts";
 
 // Supabase Edge Runtime 제공: 응답 후에도 작업이 끝날 때까지 함수 실행 유지
@@ -93,6 +94,10 @@ Deno.serve(async (req) => {
   }
   if (!album) {
     return errorResponse(HttpStatus.notFound, "Album not found");
+  }
+  // 커버 경로는 회원이 직접 저장하는 값이라 본인 폴더의 파일인지 확인 후 분석에 사용
+  if (!isMemberFilePath(album.cover_image_path, album.member_id)) {
+    return errorResponse(HttpStatus.badRequest, "Invalid cover image");
   }
 
   const admin = createAdminClient();

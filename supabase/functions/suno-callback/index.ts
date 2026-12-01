@@ -12,6 +12,7 @@ import {
   parseSunoCallback,
   SUNO_CALLBACK_TOKEN_PARAM,
 } from "../_shared/suno.ts";
+import { memberFilePath } from "../_shared/storagePath.ts";
 import { createAdminClient, requireEnv } from "../_shared/supabase.ts";
 
 // Supabase Edge Runtime 제공: 응답 후에도 작업이 끝날 때까지 함수 실행 유지
@@ -111,8 +112,10 @@ async function saveMusicFile(
     throw new Error(`Audio download failed: ${response.status}`);
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
-  const path =
-    `${memberId.toLowerCase()}/${crypto.randomUUID()}.${MUSIC_FILE_EXTENSION}`;
+  const path = memberFilePath(
+    memberId,
+    `${crypto.randomUUID()}.${MUSIC_FILE_EXTENSION}`,
+  );
 
   const { error } = await admin.storage.from(MUSIC_BUCKET).upload(
     path,
