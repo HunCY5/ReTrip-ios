@@ -1,6 +1,7 @@
 // Suno 완료 콜백 함수
 // - Suno가 로그인 없이 호출하므로 콜백 URL의 검증 토큰으로 요청 확인
-// - Suno는 15초 안에 응답을 요구하므로 바로 응답하고 파일 저장은 백그라운드에서 진행
+// - Suno는 15초 안에 응답을 요구하므로 상태 조회·실패 반영까지만 응답 전에 처리하고 파일 저장은 백그라운드에서 진행
+// - 응답 전 DB 처리에 실패하면 오류로 응답해 Suno가 콜백을 다시 보내게 함
 // - 완료: 생성된 음악을 music 버킷의 회원 폴더에 저장 -> 완료 상태·파일 경로 반영 -> 재생성이면 이전 파일 정리
 // - 실패: 생성 중인 음악 상태를 실패로 반영
 // - 같은 작업의 콜백이 여러 번 와도 한 번만 반영
@@ -46,12 +47,28 @@ Deno.serve(async (req) => {
   }
 
   const result = parseSunoCallback(await readJson(req));
-  if (result.kind === "completed") {
+  if (result.kind === "ignored") {
+    return jsonResponse(HttpStatus.ok, { received: true });
+  }
+
+  const admin = createAdminClient();
+  if (result.kind === "failed") {
+    return await failMusic(admin, result.taskId)
+      ? jsonResponse(HttpStatus.ok, { received: true })
+      : retryLaterResponse();
+  }
+
+  const lookup = await findMusic(admin, result.taskId);
+  if (lookup.kind === "error") {
+    return retryLaterResponse();
+  }
+  // 모르는 작업(재생성으로 교체된 이전 요청 등)이거나 이미 반영된 작업은 무시
+  if (
+    lookup.kind === "found" && lookup.music.status !== MusicStatus.completed
+  ) {
     EdgeRuntime.waitUntil(
-      completeMusic(createAdminClient(), result.taskId, result.audioUrl),
+      completeMusic(admin, result.taskId, result.audioUrl, lookup.music),
     );
-  } else if (result.kind === "failed") {
-    EdgeRuntime.waitUntil(failMusic(createAdminClient(), result.taskId));
   }
   return jsonResponse(HttpStatus.ok, { received: true });
 });
@@ -62,13 +79,8 @@ async function completeMusic(
   admin: SupabaseClient,
   taskId: string,
   audioUrl: string,
+  music: AlbumMusicRow,
 ): Promise<void> {
-  const music = await findMusic(admin, taskId);
-  // 모르는 작업(재생성으로 교체된 이전 요청 등)이거나 이미 반영된 작업은 무시
-  if (!music || music.status === MusicStatus.completed) {
-    return;
-  }
-
   let uploadedPath: string | null = null;
   try {
     uploadedPath = await saveMusicFile(admin, music.member_id, audioUrl);
@@ -131,7 +143,10 @@ async function saveMusicFile(
 // MARK: - Fail
 
 // 생성 중인 음악만 실패로 반영 (이미 완료된 음악은 유지)
-async function failMusic(admin: SupabaseClient, taskId: string): Promise<void> {
+async function failMusic(
+  admin: SupabaseClient,
+  taskId: string,
+): Promise<boolean> {
   const { error } = await admin
     .from("album_music")
     .update({ status: MusicStatus.failed })
@@ -139,15 +154,22 @@ async function failMusic(admin: SupabaseClient, taskId: string): Promise<void> {
     .eq("status", MusicStatus.creating);
   if (error) {
     console.error("[suno-callback] failed to mark failure", error);
+    return false;
   }
+  return true;
 }
 
 // MARK: - Helpers
 
+type MusicLookup =
+  | { kind: "found"; music: AlbumMusicRow }
+  | { kind: "notFound" }
+  | { kind: "error" };
+
 async function findMusic(
   admin: SupabaseClient,
   taskId: string,
-): Promise<AlbumMusicRow | null> {
+): Promise<MusicLookup> {
   const { data, error } = await admin
     .from("album_music")
     .select("album_id,member_id,status,music_path")
@@ -155,9 +177,17 @@ async function findMusic(
     .maybeSingle<AlbumMusicRow>();
   if (error) {
     console.error("[suno-callback] music lookup failed", error);
-    return null;
+    return { kind: "error" };
   }
-  return data;
+  return data ? { kind: "found", music: data } : { kind: "notFound" };
+}
+
+// 처리하지 못한 콜백: 오류로 응답해 Suno가 다시 보내게 함
+function retryLaterResponse(): Response {
+  return errorResponse(
+    HttpStatus.internalServerError,
+    "Callback processing failed",
+  );
 }
 
 // 파일 삭제 (실패해도 상태 반영에는 영향 없음)
