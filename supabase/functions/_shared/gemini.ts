@@ -13,6 +13,8 @@ const GEMINI_API_BASE_URL =
 const JSON_MIME_TYPE = "application/json";
 // DB album.title 길이 제한과 같은 값
 const MAX_TITLE_LENGTH = 15;
+// 응답이 오지 않으면 실패로 처리해 음악 상태가 생성 중에 머물지 않게 함
+const REQUEST_TIMEOUT_MS = 60_000;
 
 export interface ImageAnalysis {
   title: string;
@@ -87,6 +89,7 @@ export async function analyzeCoverImage(
       body: JSON.stringify(
         buildGeminiRequest(renderImageAnalysisPrompt(input), image),
       ),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     },
   );
   if (!response.ok) {

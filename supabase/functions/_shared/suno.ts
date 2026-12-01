@@ -10,6 +10,8 @@ const SUNO_GENERATE_URL = "https://api.sunoapi.org/api/v1/generate";
 const SUNO_CALLBACK_FUNCTION_PATH = "/functions/v1/suno-callback";
 export const SUNO_CALLBACK_TOKEN_PARAM = "token";
 const SUNO_SUCCESS_CODE = 200;
+// 응답이 오지 않으면 실패로 처리해 음악 상태가 생성 중에 머물지 않게 함
+const REQUEST_TIMEOUT_MS = 30_000;
 
 // 콜백 종류 (text·first는 중간 단계, complete만 최종 결과)
 const SunoCallbackType = {
@@ -95,6 +97,7 @@ export async function requestMusicGeneration(
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(buildSunoGenerateRequest(params)),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) {
     throw new Error(`Suno request failed: ${response.status}`);
