@@ -7,6 +7,7 @@
 // - 같은 작업의 콜백이 여러 번 와도 한 번만 반영
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { downloadFile } from "../_shared/download.ts";
 import { errorResponse, HttpStatus, jsonResponse } from "../_shared/http.ts";
 import {
   isValidCallbackToken,
@@ -22,6 +23,9 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 const MUSIC_BUCKET = "music";
 const MUSIC_FILE_EXTENSION = "mp3";
 const MUSIC_CONTENT_TYPE = "audio/mpeg";
+const MUSIC_DOWNLOAD_TIMEOUT_MS = 60_000;
+// music 버킷 업로드 한도(30MB)와 같은 값
+const MAX_MUSIC_FILE_BYTES = 30 * 1024 * 1024;
 
 const MusicStatus = {
   creating: "CREATING",
@@ -119,11 +123,12 @@ async function saveMusicFile(
   memberId: string,
   audioUrl: string,
 ): Promise<string> {
-  const response = await fetch(audioUrl);
-  if (!response.ok) {
-    throw new Error(`Audio download failed: ${response.status}`);
-  }
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  // 음악 파일 제공 호스트 확인용 로그
+  console.log(`[suno-callback] audio host=${new URL(audioUrl).host}`);
+  const bytes = await downloadFile(audioUrl, {
+    timeoutMs: MUSIC_DOWNLOAD_TIMEOUT_MS,
+    maxBytes: MAX_MUSIC_FILE_BYTES,
+  });
   const path = memberFilePath(
     memberId,
     `${crypto.randomUUID()}.${MUSIC_FILE_EXTENSION}`,
