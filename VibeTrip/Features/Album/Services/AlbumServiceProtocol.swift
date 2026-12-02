@@ -488,20 +488,23 @@ final class AlbumService: AlbumServiceProtocol {
 
     // 조회 결과 -> 상세 모델
     // 음악 생성 완료 전에는 musicUrl nil -> 화면에서 생성 중 상태로 판단
+    // 재생성에 실패한 경우는 이전 음악 파일이 남아 있으므로 이전 음악을 그대로 재생
     private func makeAlbumDetail(from row: AlbumDetailRow) -> AlbumDetail {
         let music = row.albumMusic
-        let isMusicReady = music?.status == AlbumMusicStatusValue.completed
+        let musicStatus = music.flatMap { AlbumMusicStatus(serverValue: $0.status) }
+        let isMusicPlayable = musicStatus == .completed || musicStatus == .failed
         return AlbumDetail(
             title: row.title?.isEmpty == true ? nil : row.title,
             coverImageUrl: storage.publicURL(bucket: .covers, path: row.coverImagePath),
             region: row.region,
             travelStartDate: row.travelStartDate,
             travelEndDate: row.travelEndDate,
-            musicUrl: isMusicReady ? storage.publicURL(bucket: .music, path: music?.musicPath) : nil,
+            musicUrl: isMusicPlayable ? storage.publicURL(bucket: .music, path: music?.musicPath) : nil,
             genre: music.flatMap { AlbumGenre(serverValue: $0.genre) },
             vocalGender: music.flatMap { VocalGender(serverValue: $0.vocalGender) },
             withLyrics: music?.withLyrics ?? false,
-            comment: row.comment
+            comment: row.comment,
+            musicStatus: musicStatus
         )
     }
 
@@ -536,9 +539,18 @@ final class AlbumService: AlbumServiceProtocol {
     private static let postedAtFormatter = ISO8601DateFormatter()
 }
 
-// 음악 생성 상태 (DB music_status)
-private enum AlbumMusicStatusValue {
-    static let completed = "COMPLETED"
+// MARK: - AlbumMusicStatus + Server Value
+
+private extension AlbumMusicStatus {
+    // DB music_status 값 -> 음악 생성 상태
+    init?(serverValue: String) {
+        switch serverValue {
+        case "CREATING": self = .creating
+        case "COMPLETED": self = .completed
+        case "FAILED": self = .failed
+        default: return nil
+        }
+    }
 }
 
 // MARK: - AlbumGenre + Server Value
@@ -860,7 +872,8 @@ final class MockAlbumService: AlbumServiceProtocol {
             region: "일본 오사카",
             travelStartDate: "2026-01-12",
             travelEndDate: "2026-01-15",
-            musicUrl: isReady ? URL(string: "https://example.com/music.mp3") : nil
+            musicUrl: isReady ? URL(string: "https://example.com/music.mp3") : nil,
+            musicStatus: isReady ? .completed : .creating
         )
     }
 
