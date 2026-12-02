@@ -58,6 +58,10 @@ private final class PollingStubAlbumService: AlbumServiceProtocol {
     var titleReadyAfterAttempts: Int = 1
     // 앨범별 폴링 완료 타이틀 오버라이드(없으면 기존 카드 타이틀 유지)
     var resolvedTitleByAlbumId: [Int: String] = [:]
+    // 처음 생성에 실패한 앨범 (음악 없음 + 실패 상태 반환)
+    var failedAlbumIds: Set<Int> = []
+    // 재생성에 실패한 앨범 (이전 음악 + 실패 상태 반환)
+    var regenerationFailedAlbumIds: Set<Int> = []
     private(set) var titleFetchCounts: [Int: Int] = [:]
     // fetchAlbums(목록) 호출 횟수
     private(set) var listFetchCount: Int = 0
@@ -76,6 +80,14 @@ private final class PollingStubAlbumService: AlbumServiceProtocol {
         let count = titleFetchCounts[albumId]!
         let ready = count >= titleReadyAfterAttempts
         let existingTitle = albums.first(where: { $0.id == albumId })?.title
+        if ready, failedAlbumIds.contains(albumId) {
+            return AlbumDetail(title: nil, coverImageUrl: nil, region: "", travelStartDate: "", travelEndDate: "",
+                               musicUrl: nil, musicStatus: .failed)
+        }
+        if ready, regenerationFailedAlbumIds.contains(albumId) {
+            return AlbumDetail(title: existingTitle, coverImageUrl: nil, region: "", travelStartDate: "", travelEndDate: "",
+                               musicUrl: URL(string: "https://example.com/previous.mp3"), musicStatus: .failed)
+        }
         let title: String? = ready ? (resolvedTitleByAlbumId[albumId] ?? existingTitle ?? "폴링 타이틀") : nil
         let musicUrl: URL? = ready ? URL(string: "https://example.com/music.mp3") : nil
         return AlbumDetail(title: title, coverImageUrl: nil, region: "", travelStartDate: "", travelEndDate: "", musicUrl: musicUrl)
@@ -602,5 +614,78 @@ final class MainPageViewModelTests: XCTestCase {
         try? await Task.sleep(nanoseconds: 10_000_000)
 
         XCTAssertTrue(analytics.loggedEvents.isEmpty)
+    }
+
+    // MARK: - 음악 생성 실패
+
+    // 폴링 중 음악 생성 실패 감지 -> 카드 제거 + 실패 신호 + 폴링 종료
+    func test_polling_musicGenerationFailed_removesAlbumAndStopsPolling() async {
+        let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [nilAlbum])
+        stub.failedAlbumIds = [10]
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .denied })
+
+        await sut.loadAlbums()
+        try? await Task.sleep(nanoseconds: 10_000_000)
+
+        XCTAssertTrue(sut.albums.isEmpty)
+        XCTAssertEqual(sut.lastFailedAlbumId, 10)
+        XCTAssertFalse(sut.isReady(for: 10))
+        XCTAssertEqual(stub.titleFetchCounts[10], 1)
+    }
+
+    // 생성 요청한 앨범의 음악 생성 실패 -> album_create_fail(음악 생성 단계) 1회 전송
+    func test_handleAlbumCompleted_failedPendingCreate_logsAlbumCreateFail() async {
+        let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [nilAlbum])
+        stub.failedAlbumIds = [10]
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .authorized },
+                                analytics: analytics)
+        sut.markPendingCreate(albumId: 10)
+
+        await sut.handleAlbumCompleted(albumId: 10)
+        await sut.handleAlbumCompleted(albumId: 10)
+
+        XCTAssertEqual(analytics.loggedEvents.count, 1)
+        XCTAssertEqual(analytics.loggedEvents.first?.event, .albumCreateFail)
+        XCTAssertEqual(
+            analytics.loggedEvents.first?.parameters?[.step] as? String,
+            AnalyticsStep.musicGeneration.rawValue
+        )
+    }
+
+    // 생성 요청 미등록 앨범의 실패(앱 재시작 등) -> 실패 이벤트 미전송
+    func test_polling_failedWithoutPendingCreate_doesNotLog() async {
+        let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [nilAlbum])
+        stub.failedAlbumIds = [10]
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .denied },
+                                analytics: analytics)
+
+        await sut.loadAlbums()
+        try? await Task.sleep(nanoseconds: 10_000_000)
+
+        XCTAssertTrue(analytics.loggedEvents.isEmpty)
+    }
+
+    // 재생성 실패로 이전 음악이 남아 있음 -> 완료로 처리, 카드 유지
+    func test_polling_regenerationFailedWithPreviousMusic_marksReady() async {
+        let album = AlbumCard(id: 10, title: "제주 바람", location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [album])
+        stub.regenerationFailedAlbumIds = [10]
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .denied })
+
+        await sut.loadAlbums()
+        try? await Task.sleep(nanoseconds: 10_000_000)
+
+        XCTAssertTrue(sut.isReady(for: 10))
+        XCTAssertEqual(sut.albums.map(\.id), [10])
+        XCTAssertNil(sut.lastFailedAlbumId)
     }
 }

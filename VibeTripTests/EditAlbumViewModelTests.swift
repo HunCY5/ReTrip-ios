@@ -15,6 +15,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
     var fetchAlbumResult: Result<AlbumDetail, Error>
     var updateAlbumResult: Result<Void, Error>
     private(set) var updateCallCount = 0
+    private(set) var lastUpdateRequest: AlbumUpdateRequest?
 
     init(
         fetchResult: Result<AlbumDetail, Error> = .success(StubAlbumService.defaultDetail),
@@ -48,6 +49,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
 
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws {
         updateCallCount += 1
+        lastUpdateRequest = request
         if case .failure(let error) = updateAlbumResult { throw error }
     }
 
@@ -336,5 +338,45 @@ final class EditAlbumViewModelTests: XCTestCase {
         await sut.submitEdit()
 
         XCTAssertTrue(analytics.loggedEvents.isEmpty)
+    }
+
+    // MARK: - 음악 재생성
+
+    // 커버를 바꾸지 않고 재생성 -> 커버를 다시 보내지 않음
+    func test_submitEdit_regenerateWithoutCoverChange_sendsNoPhoto() async {
+        let base = StubAlbumService.defaultDetail
+        let detail = AlbumDetail(
+            title: base.title,
+            coverImageUrl: URL(string: "https://example.com/cover.jpg"),
+            region: base.region,
+            travelStartDate: base.travelStartDate,
+            travelEndDate: base.travelEndDate,
+            musicUrl: URL(string: "https://example.com/music.mp3"),
+            genre: base.genre,
+            vocalGender: base.vocalGender,
+            withLyrics: base.withLyrics,
+            comment: base.comment
+        )
+        let stub = StubAlbumService(fetchResult: .success(detail))
+        let sut = makeSUT(stub: stub)
+        await sut.load()
+        sut.regenerateMusic = true
+
+        await sut.submitEdit()
+
+        XCTAssertEqual(stub.updateCallCount, 1)
+        XCTAssertNil(stub.lastUpdateRequest?.photoData)
+        XCTAssertEqual(stub.lastUpdateRequest?.regenerateMusic, true)
+    }
+
+    // 커버를 바꾼 뒤 재생성 -> 새 커버 전송
+    func test_submitEdit_regenerateWithCoverChange_sendsPhoto() async {
+        let stub = StubAlbumService()
+        let sut = makeSUT(stub: stub)
+        setupValidInput(sut, lyricsOption: .exclude, regenerateMusic: true)
+
+        await sut.submitEdit()
+
+        XCTAssertNotNil(stub.lastUpdateRequest?.photoData)
     }
 }
