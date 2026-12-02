@@ -150,16 +150,8 @@ final class EditAlbumViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let photoData: Data?
-            if let selectedImage {
-                photoData = selectedImage.jpegData(compressionQuality: 0.8)
-            } else if regenerateMusic, let coverImageUrl {
-                // 재생성 요청은 커버 이미지가 필요하므로 미변경 시 기존 이미지를 재전송
-                let (data, _) = try await URLSession.shared.data(from: coverImageUrl)
-                photoData = data
-            } else {
-                photoData = nil
-            }
+            // 사진을 바꾼 경우에만 전송 (재생성은 저장된 커버를 그대로 분석)
+            let photoData = selectedImage?.jpegData(compressionQuality: 0.8)
 
             let request = AlbumUpdateRequest(
                 photoData: photoData,
