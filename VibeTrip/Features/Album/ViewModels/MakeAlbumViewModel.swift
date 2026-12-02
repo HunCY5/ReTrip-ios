@@ -294,9 +294,9 @@ final class MakeAlbumViewModel: ObservableObject {
         do {
             let response = try await albumService.createAlbum(request: request)
             onSuccess(response.albumId)
-        } catch APIClientError.networkError(let urlError) where !isRetry {
+        } catch AlbumError.networkError where !isRetry {
             #if DEBUG
-            print("[AlbumCreate][Flow] networkError firstAttempt=\(urlError.code.rawValue)")
+            print("[AlbumCreate][Flow] networkError firstAttempt")
             #endif
             // 최초 1회 네트워크 오류만 재시도 허용
             // 재시도 가능 단계의 네트워크 오류 -> 사용자 재시도 흐름에서 fail 카운트 중복 방지를 위해 전송 X
