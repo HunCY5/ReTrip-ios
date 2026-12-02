@@ -100,14 +100,17 @@ async function completeMusic(
 
   // 아직 완료되지 않은 같은 작업만 갱신해 중복 콜백 중 하나만 반영
   // - Suno는 이미 응답을 받아 콜백을 다시 보내지 않으므로 일시적인 오류는 여기서 다시 시도
+  let attemptCount = 0;
   const { data: updated, error } = await retryWhile(
-    async () =>
-      await admin
+    async () => {
+      attemptCount++;
+      return await admin
         .from("album_music")
         .update({ status: MusicStatus.completed, music_path: uploadedPath })
         .eq("task_id", taskId)
         .or(completableMusicFilter(uploadedPath))
-        .select("album_id"),
+        .select("album_id");
+    },
     (result) => result.error !== null,
     COMPLETE_UPDATE_RETRY,
   );
@@ -118,7 +121,11 @@ async function completeMusic(
     return;
   }
   if (updated.length === 0) {
-    await removeMusicFiles(admin, [uploadedPath]);
+    // 다시 시도한 끝에 0건이면 앞선 시도가 반영된 뒤 재생성으로 작업이 바뀌었을 수 있으므로 파일 유지
+    // (재생성이 완료되면 이전 음악 파일로 정리됨)
+    if (attemptCount === 1) {
+      await removeMusicFiles(admin, [uploadedPath]);
+    }
     return;
   }
 
