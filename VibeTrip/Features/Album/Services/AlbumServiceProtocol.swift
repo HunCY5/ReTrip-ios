@@ -52,19 +52,6 @@ struct AlbumCreateResponse: Decodable {
     let albumId: Int
 }
 
-// MARK: - AlbumCreateRequestBody
-
-// multipart request 파트
-private struct AlbumCreateRequestBody: Encodable {
-    let region: String
-    let travelStartDate: String
-    let travelEndDate: String
-    let genre: String
-    let withLyrics: Bool
-    let vocalGender: String
-    let comment: String
-}
-
 // MARK: - AlbumService
 
 final class AlbumService: AlbumServiceProtocol {
@@ -142,61 +129,40 @@ final class AlbumService: AlbumServiceProtocol {
         )
     }
 
-    // 커버 이미지 + 앨범 정보: multipart/form-data로 전송해 앨범 생성
+    // 커버 업로드 -> 앨범 추가 순서로 앨범 생성
+    // - DB가 앨범 추가를 거절한 경우에만 올린 커버 정리
+    //   (응답을 받지 못한 경우는 이미 저장됐을 수 있어 커버가 깨지지 않도록 유지)
+    // - 오류는 화면에서 재시도 여부를 판단할 수 있도록 AlbumError로 변환
     func createAlbum(request: AlbumCreateRequest) async throws -> AlbumCreateResponse {
-        // 서버 필드명 기준으로 JSON 파트 구성
-        let body = AlbumCreateRequestBody(
-            region: request.location,
-            travelStartDate: Self.dateFormatter.string(from: request.startDate),
-            travelEndDate: Self.dateFormatter.string(from: request.endDate),
-            genre: request.genre.serverValue(for: request.lyricsOption),
-            withLyrics: request.lyricsOption == .include,
-            // 가사 없음(nil): vocalGender: "N", 가사 있음: "M"/"F"
-            vocalGender: request.vocalGender?.serverValue ?? "N",
-            comment: request.comment
-        )
-        var formData = MultipartFormData()
-        try formData.append(name: "request", encodable: body)
-        formData.append(name: "coverImage", imageData: request.photoData)
-
-        let endpoint = APIEndpoint(path: "/api/v1/albums", method: .post)
-        #if DEBUG
-        print(
-            """
-            [AlbumCreate][Request]
-            - region: \(body.region)
-            - travelStartDate: \(body.travelStartDate)
-            - travelEndDate: \(body.travelEndDate)
-            - genre: \(body.genre)
-            - withLyrics: \(body.withLyrics)
-            - vocalGender: \(body.vocalGender)
-            - comment: \(body.comment)
-            - coverImageBytes: \(request.photoData.count)
-            """
-        )
-        #endif
-
         do {
-            let response: AlbumCreateResponse = try await apiClient.upload(endpoint, formData: formData)
-            #if DEBUG
-            print("[AlbumCreate][Response] SUCCESS albumId=\(response.albumId)")
-            #endif
-            return response
-        } catch APIClientError.serverError(let code) {
-            #if DEBUG
-            print("[AlbumCreate][Response] ERROR serverError=\(code.rawValue)")
-            #endif
-            throw APIClientError.serverError(code)
-        } catch APIClientError.networkError(let urlError) {
-            #if DEBUG
-            print("[AlbumCreate][Response] ERROR networkError=\(urlError.code.rawValue)")
-            #endif
-            throw APIClientError.networkError(urlError)
+            let memberId = try await supabase.auth.session.user.id
+            let coverPath = try await storage.uploadImage(request.photoData, bucket: .covers, memberId: memberId)
+
+            let payload = AlbumInsertPayload(
+                memberId: memberId,
+                region: request.location,
+                travelStartDate: Self.dateFormatter.string(from: request.startDate),
+                travelEndDate: Self.dateFormatter.string(from: request.endDate),
+                comment: request.comment,
+                coverImagePath: coverPath
+            )
+            let album: AlbumIdRow
+            do {
+                album = try await supabase.from(Table.album)
+                    .insert(payload)
+                    .select("id")
+                    .single()
+                    .execute()
+                    .value
+            } catch {
+                if Self.isRejectedByDatabase(error) {
+                    await storage.removeFiles(bucket: .covers, paths: [coverPath])
+                }
+                throw error
+            }
+            return AlbumCreateResponse(albumId: album.id)
         } catch {
-            #if DEBUG
-            print("[AlbumCreate][Response] ERROR unknown=\(error)")
-            #endif
-            throw error
+            throw Self.albumError(from: error)
         }
     }
     
@@ -381,6 +347,16 @@ final class AlbumService: AlbumServiceProtocol {
     private static func isRejectedByDatabase(_ error: Error) -> Bool {
         guard let postgrestError = error as? PostgrestError else { return false }
         return postgrestError.code != nil
+    }
+
+    // Supabase·네트워크 오류 -> 앨범 오류
+    // - 네트워크 연결 문제(URLError): 재시도 가능한 networkError
+    // - 그 외 응답 오류: serverError
+    private static func albumError(from error: Error) -> AlbumError {
+        if let albumError = error as? AlbumError {
+            return albumError
+        }
+        return error is URLError ? .networkError : .serverError
     }
 
     // 로그 삭제 후 사진 파일 정리
@@ -574,6 +550,11 @@ private nonisolated struct AlbumDetailRow: Decodable {
     }
 }
 
+// 추가한 앨범 id 조회 결과
+private nonisolated struct AlbumIdRow: Decodable {
+    let id: Int
+}
+
 // 앨범 커버 경로 조회 결과
 private nonisolated struct AlbumCoverRow: Decodable {
     let coverImagePath: String
@@ -669,6 +650,24 @@ private nonisolated struct AlbumLogRow: Decodable {
 }
 
 // MARK: - Supabase Payload
+
+// 앨범 추가 (제목은 커버 사진 분석 후 채워지므로 생략)
+private nonisolated struct AlbumInsertPayload: Encodable {
+    let memberId: UUID
+    let region: String
+    let travelStartDate: String
+    let travelEndDate: String
+    let comment: String
+    let coverImagePath: String
+
+    enum CodingKeys: String, CodingKey {
+        case region, comment
+        case memberId = "member_id"
+        case travelStartDate = "travel_start_date"
+        case travelEndDate = "travel_end_date"
+        case coverImagePath = "cover_image_path"
+    }
+}
 
 // 앨범 정보 수정 (커버 미변경 시 coverImagePath 생략)
 private nonisolated struct AlbumUpdatePayload: Encodable {
