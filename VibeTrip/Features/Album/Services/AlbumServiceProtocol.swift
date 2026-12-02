@@ -70,6 +70,13 @@ final class AlbumService: AlbumServiceProtocol {
         static let updateAlbumLog = "update_album_log"
     }
 
+    private enum EdgeFunction {
+        static let generateMusic = "generate-music"
+    }
+
+    // 가사 없는 음악의 보컬 성별 값 (DB vocal_gender "N")
+    private static let noVocalServerValue = "N"
+
     // 메인 화면 카드 표시에 필요한 컬럼
     private static let albumCardColumns =
         "id,title,region,travel_start_date,travel_end_date,cover_image_path,log_image_count,preview_log_image_paths"
@@ -129,9 +136,10 @@ final class AlbumService: AlbumServiceProtocol {
         )
     }
 
-    // 커버 업로드 -> 앨범 추가 순서로 앨범 생성
+    // 커버 업로드 -> 앨범 추가 -> 음악 생성 요청 순서로 앨범 생성
     // - DB가 앨범 추가를 거절한 경우에만 올린 커버 정리
     //   (응답을 받지 못한 경우는 이미 저장됐을 수 있어 커버가 깨지지 않도록 유지)
+    // - 음악 생성 요청에 실패하면 만든 앨범과 커버를 정리해 재시도 시 처음부터 다시 생성
     // - 오류는 화면에서 재시도 여부를 판단할 수 있도록 AlbumError로 변환
     func createAlbum(request: AlbumCreateRequest) async throws -> AlbumCreateResponse {
         do {
@@ -158,6 +166,18 @@ final class AlbumService: AlbumServiceProtocol {
                 if Self.isRejectedByDatabase(error) {
                     await storage.removeFiles(bucket: .covers, paths: [coverPath])
                 }
+                throw error
+            }
+
+            do {
+                try await requestMusicGeneration(
+                    albumId: album.id,
+                    genre: request.genre,
+                    lyricsOption: request.lyricsOption,
+                    vocalGender: request.vocalGender
+                )
+            } catch {
+                await discardCreatedAlbum(albumId: album.id, coverPath: coverPath)
                 throw error
             }
             return AlbumCreateResponse(albumId: album.id)
@@ -392,6 +412,41 @@ final class AlbumService: AlbumServiceProtocol {
     }()
 
     // MARK: - Private
+
+    // 음악 생성 함수 호출 (커버 분석·음악 생성은 함수가 백그라운드에서 진행하고 바로 응답)
+    private func requestMusicGeneration(
+        albumId: Int,
+        genre: AlbumGenre,
+        lyricsOption: LyricsOption,
+        vocalGender: VocalGender?
+    ) async throws {
+        let payload = GenerateMusicPayload(
+            albumId: albumId,
+            genre: genre.serverValue(for: lyricsOption),
+            vocalGender: vocalGender?.serverValue ?? Self.noVocalServerValue
+        )
+        try await supabase.functions.invoke(
+            EdgeFunction.generateMusic,
+            options: FunctionInvokeOptions(body: payload)
+        )
+    }
+
+    // 음악 생성을 시작하지 못한 앨범 정리
+    // - 앨범 행 삭제가 확인된 경우에만 커버 정리 (삭제되지 않은 앨범의 커버가 깨지지 않도록)
+    private func discardCreatedAlbum(albumId: Int, coverPath: String) async {
+        do {
+            try await supabase.from(Table.album)
+                .delete()
+                .eq("id", value: albumId)
+                .execute()
+        } catch {
+            #if DEBUG
+            print("[AlbumCreate] 앨범 정리 실패 albumId=\(albumId): \(error)")
+            #endif
+            return
+        }
+        await storage.removeFiles(bucket: .covers, paths: [coverPath])
+    }
 
     // 앨범의 현재 커버 이미지 경로 조회
     private func fetchCoverImagePath(albumId: String) async throws -> String {
@@ -667,6 +722,13 @@ private nonisolated struct AlbumInsertPayload: Encodable {
         case travelEndDate = "travel_end_date"
         case coverImagePath = "cover_image_path"
     }
+}
+
+// 음악 생성 함수 요청 본문 (generate-music)
+private nonisolated struct GenerateMusicPayload: Encodable {
+    let albumId: Int
+    let genre: String
+    let vocalGender: String
 }
 
 // 앨범 정보 수정 (커버 미변경 시 coverImagePath 생략)
