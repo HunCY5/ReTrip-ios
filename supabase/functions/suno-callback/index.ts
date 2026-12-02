@@ -5,6 +5,7 @@
 // - 완료: 생성된 음악을 music 버킷의 회원 폴더에 저장 -> 완료 상태·파일 경로 반영 -> 재생성이면 이전 파일 정리
 // - 실패: 생성 중인 음악 상태를 실패로 반영
 // - 같은 작업의 콜백이 여러 번 와도 한 번만 반영
+// - 음악 파일은 작업마다 같은 이름으로 저장하므로 이 작업의 파일은 지우지 않고, 재생성 완료 시 이전 음악 파일만 정리
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { downloadFile } from "../_shared/download.ts";
@@ -17,13 +18,16 @@ import {
 import { memberFilePath } from "../_shared/storagePath.ts";
 import { retryWhile } from "../_shared/retry.ts";
 import { createAdminClient, requireEnv } from "../_shared/supabase.ts";
-import { completableMusicFilter, COMPLETED_STATUS } from "./completion.ts";
+import {
+  completableMusicFilter,
+  COMPLETED_STATUS,
+  musicFileName,
+} from "./completion.ts";
 
 // Supabase Edge Runtime 제공: 응답 후에도 작업이 끝날 때까지 함수 실행 유지
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const MUSIC_BUCKET = "music";
-const MUSIC_FILE_EXTENSION = "mp3";
 const MUSIC_CONTENT_TYPE = "audio/mpeg";
 const MUSIC_DOWNLOAD_TIMEOUT_MS = 60_000;
 // music 버킷 업로드 한도(30MB)와 같은 값
@@ -89,9 +93,9 @@ async function completeMusic(
   audioUrl: string,
   music: AlbumMusicRow,
 ): Promise<void> {
-  let uploadedPath: string;
+  let musicPath: string;
   try {
-    uploadedPath = await saveMusicFile(admin, music.member_id, audioUrl);
+    musicPath = await saveMusicFile(admin, taskId, music.member_id, audioUrl);
   } catch (error) {
     console.error(`[suno-callback] failed albumId=${music.album_id}`, error);
     await failMusic(admin, taskId);
@@ -100,62 +104,56 @@ async function completeMusic(
 
   // 아직 완료되지 않은 같은 작업만 갱신해 중복 콜백 중 하나만 반영
   // - Suno는 이미 응답을 받아 콜백을 다시 보내지 않으므로 일시적인 오류는 여기서 다시 시도
-  let attemptCount = 0;
   const { data: updated, error } = await retryWhile(
-    async () => {
-      attemptCount++;
-      return await admin
+    async () =>
+      await admin
         .from("album_music")
-        .update({ status: MusicStatus.completed, music_path: uploadedPath })
+        .update({ status: MusicStatus.completed, music_path: musicPath })
         .eq("task_id", taskId)
-        .or(completableMusicFilter(uploadedPath))
-        .select("album_id");
-    },
+        .or(completableMusicFilter(musicPath))
+        .select("album_id"),
     (result) => result.error !== null,
     COMPLETE_UPDATE_RETRY,
   );
   if (error) {
-    // 완료가 이미 반영됐을 수도 있으므로 저장한 파일은 지우지 않음
     console.error(`[suno-callback] failed albumId=${music.album_id}`, error);
     await failMusic(admin, taskId);
     return;
   }
+  // 다른 콜백이 먼저 반영했거나 재생성으로 작업이 바뀐 경우
   if (updated.length === 0) {
-    // 다시 시도한 끝에 0건이면 앞선 시도가 반영된 뒤 재생성으로 작업이 바뀌었을 수 있으므로 파일 유지
-    // (재생성이 완료되면 이전 음악 파일로 정리됨)
-    if (attemptCount === 1) {
-      await removeMusicFiles(admin, [uploadedPath]);
-    }
     return;
   }
 
-  if (music.music_path && music.music_path !== uploadedPath) {
+  if (music.music_path && music.music_path !== musicPath) {
     await removeMusicFiles(admin, [music.music_path]);
   }
   console.log(`[suno-callback] completed albumId=${music.album_id}`);
 }
 
-// 생성된 음악을 회원 폴더에 저장하고 파일 경로 반환
+// 생성된 음악을 회원 폴더에 작업 식별자 이름으로 저장하고 파일 경로 반환
 async function saveMusicFile(
   admin: SupabaseClient,
+  taskId: string,
   memberId: string,
   audioUrl: string,
 ): Promise<string> {
+  const fileName = musicFileName(taskId);
+  if (!fileName) {
+    throw new Error("Invalid task id for music file name");
+  }
   // 음악 파일 제공 호스트 확인용 로그
   console.log(`[suno-callback] audio host=${new URL(audioUrl).host}`);
   const bytes = await downloadFile(audioUrl, {
     timeoutMs: MUSIC_DOWNLOAD_TIMEOUT_MS,
     maxBytes: MAX_MUSIC_FILE_BYTES,
   });
-  const path = memberFilePath(
-    memberId,
-    `${crypto.randomUUID()}.${MUSIC_FILE_EXTENSION}`,
-  );
+  const path = memberFilePath(memberId, fileName);
 
   const { error } = await admin.storage.from(MUSIC_BUCKET).upload(
     path,
     bytes,
-    { contentType: MUSIC_CONTENT_TYPE },
+    { contentType: MUSIC_CONTENT_TYPE, upsert: true },
   );
   if (error) {
     throw error;
