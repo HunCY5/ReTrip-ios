@@ -15,7 +15,9 @@ import {
   SUNO_CALLBACK_TOKEN_PARAM,
 } from "../_shared/suno.ts";
 import { memberFilePath } from "../_shared/storagePath.ts";
+import { retryWhile } from "../_shared/retry.ts";
 import { createAdminClient, requireEnv } from "../_shared/supabase.ts";
+import { completableMusicFilter, COMPLETED_STATUS } from "./completion.ts";
 
 // Supabase Edge Runtime 제공: 응답 후에도 작업이 끝날 때까지 함수 실행 유지
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
@@ -26,10 +28,12 @@ const MUSIC_CONTENT_TYPE = "audio/mpeg";
 const MUSIC_DOWNLOAD_TIMEOUT_MS = 60_000;
 // music 버킷 업로드 한도(30MB)와 같은 값
 const MAX_MUSIC_FILE_BYTES = 30 * 1024 * 1024;
+// 완료 반영이 일시적으로 실패했을 때 다시 시도하는 횟수와 간격
+const COMPLETE_UPDATE_RETRY = { attempts: 3, delayMs: 1_000 };
 
 const MusicStatus = {
   creating: "CREATING",
-  completed: "COMPLETED",
+  completed: COMPLETED_STATUS,
   failed: "FAILED",
 } as const;
 
@@ -95,12 +99,18 @@ async function completeMusic(
   }
 
   // 아직 완료되지 않은 같은 작업만 갱신해 중복 콜백 중 하나만 반영
-  const { data: updated, error } = await admin
-    .from("album_music")
-    .update({ status: MusicStatus.completed, music_path: uploadedPath })
-    .eq("task_id", taskId)
-    .neq("status", MusicStatus.completed)
-    .select("album_id");
+  // - Suno는 이미 응답을 받아 콜백을 다시 보내지 않으므로 일시적인 오류는 여기서 다시 시도
+  const { data: updated, error } = await retryWhile(
+    async () =>
+      await admin
+        .from("album_music")
+        .update({ status: MusicStatus.completed, music_path: uploadedPath })
+        .eq("task_id", taskId)
+        .or(completableMusicFilter(uploadedPath))
+        .select("album_id"),
+    (result) => result.error !== null,
+    COMPLETE_UPDATE_RETRY,
+  );
   if (error) {
     // 완료가 이미 반영됐을 수도 있으므로 저장한 파일은 지우지 않음
     console.error(`[suno-callback] failed albumId=${music.album_id}`, error);
