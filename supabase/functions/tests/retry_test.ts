@@ -1,8 +1,11 @@
-// 일시적인 실패 재시도와 완료 반영 대상 조건
+// 일시적인 실패 재시도와 완료 반영 규칙
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { retryWhile } from "../_shared/retry.ts";
-import { completableMusicFilter } from "../suno-callback/completion.ts";
+import {
+  completableMusicFilter,
+  musicFileName,
+} from "../suno-callback/completion.ts";
 
 const OPTIONS = { attempts: 3, delayMs: 0 };
 
@@ -48,4 +51,18 @@ Deno.test("완료 반영 대상: 미완료 음악이거나 이 콜백이 저장�
     completableMusicFilter("member-id/track.mp3"),
     'status.neq.COMPLETED,music_path.eq."member-id/track.mp3"',
   );
+});
+
+Deno.test("음악 파일 이름: 같은 작업은 항상 같은 이름", () => {
+  assertEquals(musicFileName("5c79c3d2-task_01"), "5c79c3d2-task_01.mp3");
+  assertEquals(
+    musicFileName("5c79c3d2-task_01"),
+    musicFileName("5c79c3d2-task_01"),
+  );
+});
+
+Deno.test("음악 파일 이름: 경로에 쓸 수 없는 작업 식별자는 null", () => {
+  for (const taskId of ["", "../other", "a/b", "task id", "task.mp3"]) {
+    assertEquals(musicFileName(taskId), null);
+  }
 });
