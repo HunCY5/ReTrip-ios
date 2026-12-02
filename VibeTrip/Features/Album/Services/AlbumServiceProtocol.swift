@@ -216,12 +216,9 @@ final class AlbumService: AlbumServiceProtocol {
     
     // 앨범 정보 수정 + (사진 변경 시) 커버 교체
     // - 새 커버 업로드 -> 앨범 정보 변경 -> 이전 커버 삭제 순서로 진행해 커버가 비는 상태 방지
-    // - 음악 재생성은 음악 생성 처리와 연결되기 전까지 지원하지 않음
+    // - 음악 재생성을 선택하면 앨범 정보 변경 후 음악 생성 함수로 재생성 시작
+    //   (재생성 요청에 실패해도 이미 저장된 앨범 정보는 유지)
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws {
-        guard !request.regenerateMusic else {
-            throw AlbumError.unknown
-        }
-
         var newCoverPath: String?
         var oldCoverPath: String?
         if let photoData = request.photoData {
@@ -258,6 +255,17 @@ final class AlbumService: AlbumServiceProtocol {
         if let oldCoverPath {
             await storage.removeFiles(bucket: .covers, paths: [oldCoverPath])
         }
+
+        guard request.regenerateMusic else { return }
+        guard let albumIdValue = Int(albumId) else {
+            throw AlbumError.unknown
+        }
+        try await requestMusicGeneration(
+            albumId: albumIdValue,
+            genre: request.genre,
+            lyricsOption: request.lyricsOption,
+            vocalGender: request.vocalGender
+        )
     }
 
     // 앨범 삭제 후 관련 파일 정리
