@@ -232,6 +232,15 @@ struct MainTabBarView: View {
                   isPresentingLoadingView else { return }
             autoHideLoadingViewOnCompletion()
         }
+        // 앨범 생성 대기 중 음악 생성 실패 감지 (폴링): 로딩 화면에 생성 실패 팝업 표시
+        .onReceive(mainPageViewModel.$lastFailedAlbumId) { failedId in
+            guard let failedId,
+                  let creatingId = creatingAlbumId,
+                  failedId == creatingId,
+                  isPresentingLoadingView else { return }
+            isAlbumCreating = false
+            albumLoadingError = .fatalError
+        }
     }
 
     // ZStack 콘텐츠를 body에서 분리
