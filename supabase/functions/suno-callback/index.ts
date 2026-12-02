@@ -85,36 +85,37 @@ async function completeMusic(
   audioUrl: string,
   music: AlbumMusicRow,
 ): Promise<void> {
-  let uploadedPath: string | null = null;
+  let uploadedPath: string;
   try {
     uploadedPath = await saveMusicFile(admin, music.member_id, audioUrl);
-
-    // 아직 완료되지 않은 같은 작업만 갱신해 중복 콜백 중 하나만 반영
-    const { data: updated, error } = await admin
-      .from("album_music")
-      .update({ status: MusicStatus.completed, music_path: uploadedPath })
-      .eq("task_id", taskId)
-      .neq("status", MusicStatus.completed)
-      .select("album_id");
-    if (error) {
-      throw error;
-    }
-    if (updated.length === 0) {
-      await removeMusicFiles(admin, [uploadedPath]);
-      return;
-    }
-
-    if (music.music_path && music.music_path !== uploadedPath) {
-      await removeMusicFiles(admin, [music.music_path]);
-    }
-    console.log(`[suno-callback] completed albumId=${music.album_id}`);
   } catch (error) {
     console.error(`[suno-callback] failed albumId=${music.album_id}`, error);
-    if (uploadedPath) {
-      await removeMusicFiles(admin, [uploadedPath]);
-    }
     await failMusic(admin, taskId);
+    return;
   }
+
+  // 아직 완료되지 않은 같은 작업만 갱신해 중복 콜백 중 하나만 반영
+  const { data: updated, error } = await admin
+    .from("album_music")
+    .update({ status: MusicStatus.completed, music_path: uploadedPath })
+    .eq("task_id", taskId)
+    .neq("status", MusicStatus.completed)
+    .select("album_id");
+  if (error) {
+    // 완료가 이미 반영됐을 수도 있으므로 저장한 파일은 지우지 않음
+    console.error(`[suno-callback] failed albumId=${music.album_id}`, error);
+    await failMusic(admin, taskId);
+    return;
+  }
+  if (updated.length === 0) {
+    await removeMusicFiles(admin, [uploadedPath]);
+    return;
+  }
+
+  if (music.music_path && music.music_path !== uploadedPath) {
+    await removeMusicFiles(admin, [music.music_path]);
+  }
+  console.log(`[suno-callback] completed albumId=${music.album_id}`);
 }
 
 // 생성된 음악을 회원 폴더에 저장하고 파일 경로 반환
