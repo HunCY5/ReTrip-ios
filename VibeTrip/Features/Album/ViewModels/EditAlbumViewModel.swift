@@ -151,7 +151,7 @@ final class EditAlbumViewModel: ObservableObject {
 
         do {
             // 사진을 바꾼 경우에만 전송 (재생성은 저장된 커버를 그대로 분석)
-            let photoData = selectedImage?.jpegData(compressionQuality: 0.8)
+            let photoData = selectedImage?.albumCoverUploadData()
 
             let request = AlbumUpdateRequest(
                 photoData: photoData,

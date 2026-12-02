@@ -63,8 +63,6 @@ final class MakeAlbumViewModel: ObservableObject {
     private let maximumDestinationCount = 25
     private let maximumCommentaryCount = 500
     private let maximumPhotoBytes = 10 * 1024 * 1024
-    // 커버 사진은 저장소에 JPEG로 저장하므로 업로드 전 변환 (앨범 수정과 같은 압축률)
-    private let coverImageCompressionQuality: CGFloat = 0.8
     
     // 필수 입력 화면 사진 박스에 표시할 썸네일
     var displayedPhotoImage: UIImage? {
@@ -256,7 +254,7 @@ final class MakeAlbumViewModel: ObservableObject {
         onNetworkError: @escaping (@escaping () -> Void) -> Void,
         onFatalError: @escaping () -> Void
     ) {
-        guard let photoData = selectedPhotoImage?.jpegData(compressionQuality: coverImageCompressionQuality),
+        guard let photoData = selectedPhotoImage?.albumCoverUploadData(),
               let startDate = album.startDate,
               let endDate = album.endDate else { return }
 
