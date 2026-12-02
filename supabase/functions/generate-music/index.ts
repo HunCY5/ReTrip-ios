@@ -232,6 +232,7 @@ async function generateMusic(
 // 처음 생성할 때만 분석 제목 저장
 // - 재생성이거나 그 사이 사용자가 제목을 저장했다면 사용자 제목 유지
 // - 음악 생성 요청은 이미 끝났으므로 제목 저장에 실패해도 음악 상태는 그대로 둠
+// - 앱과 같은 기준으로 빈 문자열도 제목 없음으로 봄
 async function saveAnalyzedTitle(
   admin: SupabaseClient,
   album: AlbumRow,
@@ -244,7 +245,7 @@ async function saveAnalyzedTitle(
     .from("album")
     .update({ title })
     .eq("id", album.id)
-    .is("title", null);
+    .or('title.is.null,title.eq.""');
   if (error) {
     console.error(
       `[generate-music] title save failed albumId=${album.id}`,
