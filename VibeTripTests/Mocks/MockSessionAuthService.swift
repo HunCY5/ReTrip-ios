@@ -46,5 +46,12 @@ final class MockSessionAuthService: SessionAuthServiceProtocol {
     func signOut(deviceId: String) async {
         signedOutDeviceId = deviceId
     }
+
+    // FCM 토큰 갱신 호출 검증용
+    private(set) var updatedDeviceToken: (deviceId: String, fcmToken: String)?
+
+    func updateDeviceToken(deviceId: String, fcmToken: String) async {
+        updatedDeviceToken = (deviceId, fcmToken)
+    }
 }
 #endif

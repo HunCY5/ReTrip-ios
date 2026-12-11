@@ -14,12 +14,15 @@ import UserNotifications
 import KakaoSDKCommon
 import KakaoSDKAuth
 
-class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
     private enum Constants {
         static let notificationKey = "isNotificationEnabled"
         // Firebase Analytics 내부 디버그 모드 토글 키 -> Xcode 실행/TestFlight 빌드에서 DebugView 활성화
         static let firebaseDebugModeKey = "/google/measurement/debug_mode"
     }
+
+    // FCM 토큰 변경 시 푸시 수신 기기 정보 갱신용
+    private lazy var sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService()
 
     // appState 설정 전에 수신된 콜백 신호를 버퍼링하기 위한 프로퍼티
     private struct PendingReceivePayload {
@@ -70,7 +73,8 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         FirebaseApp.configure()
         Analytics.setAnalyticsCollectionEnabled(true)
         UNUserNotificationCenter.current().delegate = self
-        // TODO: FCM 토큰 만료/회전으로 알림 수신 불가 이슈가 발생 시, MessagingDelegate + didReceiveRegistrationToken 재연동
+        // FCM 토큰 발급·변경 수신 -> 푸시 수신 기기 정보 갱신
+        Messaging.messaging().delegate = self
         
         // 카카오 SDK 초기화
         KakaoSDK.initSDK(appKey: AppConfig.kakaoAppKey)
@@ -97,6 +101,16 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     // APNS 토큰 -> Firebase에 전달
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Messaging.messaging().apnsToken = deviceToken
+    }
+
+    // FCM 토큰 발급·변경 시: 로그인 상태이고 알림 설정이 켜져 있으면 푸시 수신 기기 토큰 갱신
+    // - 알림 끄기 후 다시 켜서 새 토큰이 발급된 경우도 여기서 반영
+    func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
+        guard let fcmToken, !fcmToken.isEmpty else { return }
+        let isNotificationEnabled = UserDefaults.standard.object(forKey: Constants.notificationKey) as? Bool ?? true
+        guard isNotificationEnabled else { return }
+        let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? ""
+        Task { await sessionAuthService.updateDeviceToken(deviceId: deviceId, fcmToken: fcmToken) }
     }
 
     // 앱 포그라운드 전환 시: 미읽음/FAILED 알림 여부 확인 요청
