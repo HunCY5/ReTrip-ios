@@ -688,4 +688,36 @@ final class MainPageViewModelTests: XCTestCase {
         XCTAssertEqual(sut.albums.map(\.id), [10])
         XCTAssertNil(sut.lastFailedAlbumId)
     }
+
+    // 앱 복귀 새로고침 시 생성 요청한 앨범이 실패로 목록에서 빠짐 -> 계속 조회해 실패 감지 + 실패 이벤트 전송
+    func test_refresh_pendingCreateFailedOutsideList_detectsFailure() async {
+        let stub = PollingStubAlbumService(albums: [])
+        stub.failedAlbumIds = [10]
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .denied },
+                                analytics: analytics)
+        sut.markPendingCreate(albumId: 10)
+
+        await sut.refreshAlbumsWithoutClearing()
+        try? await Task.sleep(nanoseconds: 10_000_000)
+
+        XCTAssertEqual(sut.lastFailedAlbumId, 10)
+        XCTAssertEqual(stub.titleFetchCounts[10], 1)
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+    }
+
+    // 생성 요청하지 않은 앨범이 목록에 없음 -> 조회하지 않음
+    func test_refresh_albumOutsideListWithoutPendingCreate_isNotFetched() async {
+        let stub = PollingStubAlbumService(albums: [])
+        stub.failedAlbumIds = [10]
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .denied })
+
+        await sut.refreshAlbumsWithoutClearing()
+        try? await Task.sleep(nanoseconds: 10_000_000)
+
+        XCTAssertNil(sut.lastFailedAlbumId)
+        XCTAssertNil(stub.titleFetchCounts[10])
+    }
 }

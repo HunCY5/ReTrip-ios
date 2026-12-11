@@ -143,4 +143,29 @@ final class MainPageCarouselLogicTests: XCTestCase {
             )
         }
     }
+
+    // 카드가 줄어 현재 위치가 범위를 벗어남 -> 범위 역전 없이 빈 목록 반환
+    func test_preloadCoverImageURLs_indexOutOfRange_returnsEmpty() {
+        let albums = makeAlbums(urls: ["https://example.com/1.jpg"])
+
+        let urls = MainPageCarouselLogic.preloadCoverImageURLs(
+            albums: albums,
+            currentIndex: 3,
+            preloadRange: 2
+        )
+
+        XCTAssertTrue(urls.isEmpty)
+    }
+
+    // 현재 위치가 카드 수를 넘으면 마지막 카드 위치로 보정
+    func test_clampedIndex_overLastIndex_returnsLastIndex() {
+        XCTAssertEqual(MainPageCarouselLogic.clampedIndex(3, albumCount: 1), 0)
+        XCTAssertEqual(MainPageCarouselLogic.clampedIndex(5, albumCount: 3), 2)
+    }
+
+    // 범위 안 위치는 그대로, 카드가 없으면 0
+    func test_clampedIndex_inRangeOrEmpty_keepsValidIndex() {
+        XCTAssertEqual(MainPageCarouselLogic.clampedIndex(1, albumCount: 3), 1)
+        XCTAssertEqual(MainPageCarouselLogic.clampedIndex(2, albumCount: 0), 0)
+    }
 }
