@@ -720,4 +720,59 @@ final class MainPageViewModelTests: XCTestCase {
         XCTAssertNil(sut.lastFailedAlbumId)
         XCTAssertNil(stub.titleFetchCounts[10])
     }
+
+    // MARK: - 처음 생성 실패 푸시
+
+    // 앱 재시작 후 받은 처음 생성 실패 푸시 -> 카드 제거 + 실패 신호 + 실패 이벤트 1회
+    func test_failedPush_afterRestart_removesAlbumAndLogsOnce() async {
+        let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [nilAlbum])
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .authorized },
+                                analytics: analytics)
+        await sut.loadAlbums()
+
+        sut.handleMusicGenerationFailedPush(albumId: 10)
+
+        XCTAssertTrue(sut.albums.isEmpty)
+        XCTAssertEqual(sut.lastFailedAlbumId, 10)
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+        XCTAssertEqual(
+            analytics.loggedEvents.first?.parameters?[.step] as? String,
+            AnalyticsStep.musicGeneration.rawValue
+        )
+    }
+
+    // 폴링으로 실패를 먼저 감지한 뒤 같은 앨범의 실패 푸시 수신 -> 실패 이벤트 1회만 전송
+    func test_failedPush_afterPollingDetectedFailure_logsOnce() async {
+        let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [nilAlbum])
+        stub.failedAlbumIds = [10]
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .authorized },
+                                analytics: analytics)
+        sut.markPendingCreate(albumId: 10)
+
+        await sut.handleAlbumCompleted(albumId: 10)
+        sut.handleMusicGenerationFailedPush(albumId: 10)
+
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+    }
+
+    // 같은 실패 푸시를 배너 표시·탭으로 두 번 처리 -> 실패 이벤트 1회만 전송
+    func test_failedPush_receivedTwice_logsOnce() async {
+        let stub = PollingStubAlbumService(albums: [])
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .authorized },
+                                analytics: analytics)
+        sut.markPendingCreate(albumId: 10)
+
+        sut.handleMusicGenerationFailedPush(albumId: 10)
+        sut.handleMusicGenerationFailedPush(albumId: 10)
+
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+    }
 }

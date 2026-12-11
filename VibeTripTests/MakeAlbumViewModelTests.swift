@@ -38,7 +38,16 @@ private final class StubAlbumService: AlbumServiceProtocol {
     func fetchAlbumLog(albumId: String) async throws -> AlbumLog { fatalError("미사용") }
     func fetchAlbumLogs(albumId: String, cursor: Int?, limit: Int) async throws -> AlbumLogListPayload { fatalError("미사용") }
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws { fatalError("미사용") }
-    func deleteAlbum(albumId: String) async throws { fatalError("미사용") }
+    // 다시 만들기 성공 후 이전 앨범 삭제 기록
+    private(set) var deletedAlbumIds: [String] = []
+    var deleteError: Error?
+    var onDeleteAlbum: (() -> Void)?
+
+    func deleteAlbum(albumId: String) async throws {
+        deletedAlbumIds.append(albumId)
+        onDeleteAlbum?()
+        if let deleteError { throw deleteError }
+    }
     func deleteAlbumLog(albumId: String, albumLogId: Int) async throws { fatalError("미사용") }
     func saveLog(request: AlbumLogRequest) async throws { fatalError("미사용") }
     func updateLog(request: AlbumLogUpdateRequest) async throws { fatalError("미사용") }
@@ -69,6 +78,61 @@ final class MakeAlbumViewModelTests: XCTestCase {
         analytics: AnalyticsServiceProtocol = MockAnalyticsService()
     ) {
         sut = MakeAlbumViewModel(albumService: stub, analytics: analytics)
+    }
+
+    // 실패한 앨범 정보로 채운 ViewModel 초기화
+    private func makeRetrySUT(
+        stub: StubAlbumService? = nil,
+        detail: AlbumDetail? = nil,
+        coverImageLoader: @escaping @Sendable (URL) async throws -> Data = { _ in throw URLError(.notConnectedToInternet) }
+    ) {
+        sut = MakeAlbumViewModel(
+            albumService: stub ?? StubAlbumService(results: [.success(AlbumCreateResponse(albumId: 1))]),
+            analytics: MockAnalyticsService(),
+            retrySource: MakeAlbumRetrySource(
+                albumId: RetryConstants.albumId,
+                detail: detail ?? Self.makeFailedAlbumDetail()
+            ),
+            coverImageLoader: coverImageLoader
+        )
+    }
+
+    private enum RetryConstants {
+        static let albumId = 70
+        static let coverUrl = URL(string: "https://example.com/cover.jpg")!
+    }
+
+    private static func makeFailedAlbumDetail(
+        region: String = "제주",
+        withLyrics: Bool = true,
+        vocalGender: VocalGender? = .female,
+        genre: AlbumGenre? = .kPop,
+        comment: String? = "바다를 보며 걷던 날"
+    ) -> AlbumDetail {
+        AlbumDetail(
+            title: nil,
+            coverImageUrl: RetryConstants.coverUrl,
+            region: region,
+            travelStartDate: "2026-07-01",
+            travelEndDate: "2026-07-03",
+            musicUrl: nil,
+            genre: genre,
+            vocalGender: vocalGender,
+            withLyrics: withLyrics,
+            comment: comment,
+            musicStatus: .failed
+        )
+    }
+
+    private static func makeImageData() -> Data {
+        UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
+            UIColor.black.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        }.pngData()!
+    }
+
+    private static func dateComponents(_ date: Date?) -> DateComponents? {
+        date.map { Calendar.current.dateComponents([.year, .month, .day], from: $0) }
     }
 
     // 필수 입력 항목을 모두 채운 유효 상태로 설정 (사진은 PNG 원본으로 선택한 상태)
@@ -299,5 +363,156 @@ final class MakeAlbumViewModelTests: XCTestCase {
             analytics.loggedEvents.first?.parameters?[.step] as? String,
             AnalyticsStep.albumRequest.rawValue
         )
+    }
+
+    // MARK: - 다시 만들기: 실패한 앨범 정보 채우기
+
+    // 실패한 앨범의 여행지·날짜·가사·보컬·장르·코멘트를 채움 (사진은 커버를 받기 전까지 비어 있음)
+    func test_retrySource_prefillsInputs() {
+        makeRetrySUT()
+
+        XCTAssertEqual(sut.retryAlbumId, RetryConstants.albumId)
+        XCTAssertEqual(sut.album.travelDestination, "제주")
+        XCTAssertEqual(Self.dateComponents(sut.album.startDate), DateComponents(year: 2026, month: 7, day: 1))
+        XCTAssertEqual(Self.dateComponents(sut.album.endDate), DateComponents(year: 2026, month: 7, day: 3))
+        XCTAssertEqual(sut.album.lyricsOption, .include)
+        XCTAssertEqual(sut.album.vocalGender, .female)
+        XCTAssertEqual(sut.album.selectedGenre, .kPop)
+        XCTAssertEqual(sut.album.albumCommentary, "바다를 보며 걷던 날")
+        XCTAssertNil(sut.selectedPhotoData)
+    }
+
+    // 가사 없는 앨범 -> 보컬 비움, 가사 옵션과 맞지 않는 장르는 미선택
+    func test_retrySource_withoutLyrics_clearsVocalAndMismatchedGenre() {
+        makeRetrySUT(detail: Self.makeFailedAlbumDetail(withLyrics: false, vocalGender: .male, genre: .kPop))
+
+        XCTAssertEqual(sut.album.lyricsOption, .exclude)
+        XCTAssertNil(sut.album.vocalGender)
+        XCTAssertNil(sut.album.selectedGenre)
+    }
+
+    // 여행지가 입력 제한(25자)보다 길면 잘라서 채움
+    func test_retrySource_longRegion_isTruncated() {
+        let longRegion = String(repeating: "가", count: 30)
+        makeRetrySUT(detail: Self.makeFailedAlbumDetail(region: longRegion))
+
+        XCTAssertEqual(sut.album.travelDestination.count, 25)
+    }
+
+    // 이전 커버를 받으면 사진 칸 채움 -> 필수 입력 완료
+    func test_loadRetryCoverImage_success_fillsPhoto() async {
+        let imageData = Self.makeImageData()
+        makeRetrySUT(coverImageLoader: { url in
+            XCTAssertEqual(url, RetryConstants.coverUrl)
+            return imageData
+        })
+
+        await sut.loadRetryCoverImage()
+
+        XCTAssertEqual(sut.selectedPhotoData, imageData)
+        XCTAssertNotNil(sut.selectedPhotoImage)
+        XCTAssertTrue(sut.isRequiredInputValid)
+    }
+
+    // 이전 커버를 받지 못하면 사진 칸만 비워 둠
+    func test_loadRetryCoverImage_failure_leavesPhotoEmpty() async {
+        makeRetrySUT()
+
+        await sut.loadRetryCoverImage()
+
+        XCTAssertNil(sut.selectedPhotoData)
+        XCTAssertNil(sut.selectedPhotoImage)
+        XCTAssertEqual(sut.album.travelDestination, "제주")
+    }
+
+    // 사용자가 이미 사진을 고른 경우 이전 커버로 덮어쓰지 않음
+    func test_loadRetryCoverImage_userPhotoSelected_keepsUserPhoto() async {
+        let userPhoto = Self.makeImageData()
+        makeRetrySUT(coverImageLoader: { _ in Data([0x00, 0x01]) })
+        sut.selectedPhotoData = userPhoto
+
+        await sut.loadRetryCoverImage()
+
+        XCTAssertEqual(sut.selectedPhotoData, userPhoto)
+    }
+
+    // MARK: - 다시 만들기: 이전 실패 앨범 정리
+
+    // 다시 만들기 성공 -> 이전 실패 앨범 삭제
+    func test_submitAlbum_retrySuccess_deletesPreviousAlbum() async {
+        let stub = StubAlbumService(results: [.success(AlbumCreateResponse(albumId: 99))])
+        makeRetrySUT(stub: stub)
+        setupValidInput()
+
+        let deleted = expectation(description: "이전 앨범 삭제")
+        stub.onDeleteAlbum = { deleted.fulfill() }
+        sut.submitAlbum(
+            onStarted: {},
+            onSuccess: { _ in },
+            onNetworkError: { _ in XCTFail("onNetworkError가 호출되면 안 됩니다") },
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") }
+        )
+        await fulfillment(of: [deleted], timeout: 2.0)
+
+        XCTAssertEqual(stub.deletedAlbumIds, [String(RetryConstants.albumId)])
+        XCTAssertNil(sut.retryAlbumId)
+    }
+
+    // 이전 앨범 삭제 실패 -> 생성 성공 흐름에 영향 없음
+    func test_submitAlbum_retrySuccess_deleteFails_stillSucceeds() async {
+        let stub = StubAlbumService(results: [.success(AlbumCreateResponse(albumId: 99))])
+        stub.deleteError = AlbumError.serverError
+        makeRetrySUT(stub: stub)
+        setupValidInput()
+
+        let succeeded = expectation(description: "onSuccess 호출")
+        let deleted = expectation(description: "이전 앨범 삭제 시도")
+        stub.onDeleteAlbum = { deleted.fulfill() }
+        sut.submitAlbum(
+            onStarted: {},
+            onSuccess: { _ in succeeded.fulfill() },
+            onNetworkError: { _ in XCTFail("onNetworkError가 호출되면 안 됩니다") },
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") }
+        )
+
+        await fulfillment(of: [succeeded, deleted], timeout: 2.0)
+    }
+
+    // 다시 만들기 실패 -> 이전 실패 앨범 유지 (다시 시도 가능)
+    func test_submitAlbum_retryFails_keepsPreviousAlbum() async {
+        let stub = StubAlbumService(results: [.failure(AlbumError.serverError)])
+        makeRetrySUT(stub: stub)
+        setupValidInput()
+
+        let failed = expectation(description: "onFatalError 호출")
+        sut.submitAlbum(
+            onStarted: {},
+            onSuccess: { _ in XCTFail("onSuccess가 호출되면 안 됩니다") },
+            onNetworkError: { _ in },
+            onFatalError: { failed.fulfill() }
+        )
+        await fulfillment(of: [failed], timeout: 2.0)
+
+        XCTAssertTrue(stub.deletedAlbumIds.isEmpty)
+        XCTAssertEqual(sut.retryAlbumId, RetryConstants.albumId)
+    }
+
+    // 일반 앨범 만들기 성공 -> 삭제 요청 없음
+    func test_submitAlbum_withoutRetry_doesNotDeleteAlbum() async {
+        let stub = StubAlbumService(results: [.success(AlbumCreateResponse(albumId: 99))])
+        makeSUT(stub: stub)
+        setupValidInput()
+
+        let succeeded = expectation(description: "onSuccess 호출")
+        sut.submitAlbum(
+            onStarted: {},
+            onSuccess: { _ in succeeded.fulfill() },
+            onNetworkError: { _ in },
+            onFatalError: {}
+        )
+        await fulfillment(of: [succeeded], timeout: 2.0)
+        await Task.yield()
+
+        XCTAssertTrue(stub.deletedAlbumIds.isEmpty)
     }
 }
