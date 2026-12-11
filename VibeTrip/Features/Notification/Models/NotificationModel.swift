@@ -19,6 +19,30 @@ enum NotificationType {
     case failed(albumId: String?)
 }
 
+// MARK: - FailedAlbumDestination
+
+// 실패 알림을 눌렀을 때 이동할 화면
+enum FailedAlbumDestination {
+    // 앨범 만들기 (처음 생성 실패면 실패한 앨범 정보로 채움)
+    case makeAlbum(retrySource: MakeAlbumRetrySource?)
+    // 앨범 상세 (재생성 실패로 이전 음악이 남았거나, 실패 후 늦게 완료된 앨범)
+    case albumDetail(albumId: Int)
+
+    // 실패한 앨범 조회 결과로 이동 화면 결정 (조회 불가·앨범 정보 없음은 빈 앨범 만들기)
+    static func resolve(albumId: Int?, detail: AlbumDetail?) -> FailedAlbumDestination {
+        guard let albumId, let detail else {
+            return .makeAlbum(retrySource: nil)
+        }
+        if detail.musicUrl != nil {
+            return .albumDetail(albumId: albumId)
+        }
+        guard detail.isMusicGenerationFailed else {
+            return .makeAlbum(retrySource: nil)
+        }
+        return .makeAlbum(retrySource: MakeAlbumRetrySource(albumId: albumId, detail: detail))
+    }
+}
+
 // MARK: - NotificationItem
 
 // 개별 알림 데이터

@@ -50,12 +50,26 @@ final class MakeAlbumViewModel: ObservableObject {
     // 네트워크 오류 시 생성 데이터 보관 -> 재시도에 사용
     private var pendingRequest: AlbumCreateRequest?
 
+    // 음악 생성에 실패한 앨범으로 다시 만드는 경우의 이전 앨범 ID
+    private(set) var retryAlbumId: Int?
+    // 다시 만들기: 이전 앨범 커버 주소 (사진 칸 채우기용)
+    private var retryCoverImageUrl: URL?
+    private let coverImageLoader: @Sendable (URL) async throws -> Data
+
     init(
         albumService: AlbumServiceProtocol = AlbumService(),
-        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService()
+        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService(),
+        retrySource: MakeAlbumRetrySource? = nil,
+        coverImageLoader: @escaping @Sendable (URL) async throws -> Data = { url in
+            try await URLSession.shared.data(from: url).0
+        }
     ) {
         self.albumService = albumService
         self.analytics = analytics
+        self.coverImageLoader = coverImageLoader
+        if let retrySource {
+            applyRetryInputs(from: retrySource)
+        }
     }
 
     // MARK: - Constants
@@ -128,6 +142,45 @@ final class MakeAlbumViewModel: ObservableObject {
         displayedGenres.map { GenreDescriptionModel(genre: $0, description: $0.descriptionText(for: album.lyricsOption)) }
     }
     
+    // MARK: - 다시 만들기 (실패한 앨범 정보로 채우기)
+
+    // 이전 커버를 내려받아 사진 칸 채우기
+    // - 받는 사이 사용자가 사진을 고른 경우 사용자 사진 유지
+    // - 받지 못하면 사진 칸만 비워 둠 (사용자가 직접 선택)
+    func loadRetryCoverImage() async {
+        guard let url = retryCoverImageUrl, selectedPhotoData == nil else { return }
+        guard let data = try? await coverImageLoader(url),
+              let image = UIImage(data: data),
+              selectedPhotoData == nil else { return }
+        selectedPhotoData = data
+        selectedPhotoImage = image
+    }
+
+    // 실패한 앨범의 입력값 채우기 (화면 표시 전에 적용)
+    private func applyRetryInputs(from source: MakeAlbumRetrySource) {
+        let detail = source.detail
+        retryAlbumId = source.albumId
+        retryCoverImageUrl = detail.coverImageUrl
+
+        album.travelDestination = String(detail.region.prefix(maximumDestinationCount))
+        album.startDate = Self.retryDateFormatter.date(from: detail.travelStartDate)
+        album.endDate = Self.retryDateFormatter.date(from: detail.travelEndDate)
+        album.lyricsOption = detail.withLyrics ? .include : .exclude
+        album.vocalGender = detail.withLyrics ? detail.vocalGender : nil
+        if let genre = detail.genre, displayedGenres.contains(genre) {
+            album.selectedGenre = genre
+        }
+        album.albumCommentary = String((detail.comment ?? "").prefix(maximumCommentaryCount))
+    }
+
+    // 앨범 여행 날짜 형식 ("yyyy-MM-dd")
+    private static let retryDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
     // 선택한 사진의 용량 및 디코딩 가능 여부 검증
     func handleSelectedPhotoData(_ data: Data?) {
         guard let data else {

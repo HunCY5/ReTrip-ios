@@ -64,6 +64,8 @@ struct MainTabBarView: View {
     @State private var isTabBarHidden = false
     @State private var isPresentingMakeAlbum = false
     @State private var isPresentingLoadingView = false
+    // 실패 알림으로 앨범 만들기를 열 때 채울 실패한 앨범 정보
+    @State private var makeAlbumRetrySource: MakeAlbumRetrySource? = nil
 
     // 앨범 생성 로딩 관련 상태
     @State private var isAlbumCreating = false                                                  // 요청 진행 중 여부
@@ -266,6 +268,7 @@ struct MainTabBarView: View {
 
             if isPresentingMakeAlbum {
                 MakeAlbumView(
+                    retrySource: makeAlbumRetrySource,
                     onExit: {
                         // 앨범 생성 이탈: MakeAlbumView 닫고 진입 전 탭 복귀
                         withAnimation(.easeInOut(duration: 0.24)) {
@@ -437,6 +440,7 @@ struct MainTabBarView: View {
     private func presentMakeAlbumFlow() {
         // 앨범 만들기 시작 추적 (메인 탭바 진입 시점)
         analytics.log(.albumCreateStart)
+        makeAlbumRetrySource = nil
 
         withAnimation(.easeInOut(duration: 0.18)) {
             isTabBarHidden = true
@@ -479,16 +483,10 @@ struct MainTabBarView: View {
 
     private func handlePendingNotificationAction(_ action: NotificationNavigationAction) {
         switch action {
-        case .openMakeAlbum, .openFailedAlbum:
-            Task { await mainPageViewModel.refreshAlbumsWithoutClearing() }
-            withAnimation(.easeInOut(duration: 0.18)) {
-                isTabBarHidden = true
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-                withAnimation(.easeInOut(duration: 0.24)) {
-                    isPresentingMakeAlbum = true
-                }
-            }
+        case .openMakeAlbum:
+            presentMakeAlbumFromNotification(retrySource: nil)
+        case .openFailedAlbum(let albumId):
+            Task { await openFailedAlbum(albumId: albumId.flatMap { Int($0) }) }
         case .openAlbumCreationLoading(let albumId):
             if let albumId, let id = Int(albumId) {
                 creatingAlbumId = id
@@ -531,6 +529,34 @@ struct MainTabBarView: View {
             }
         case .openHome:
             selectedTab = .home
+        }
+    }
+
+    // 알림에서 앨범 만들기 진입 (retrySource가 있으면 실패한 앨범 정보로 채움)
+    private func presentMakeAlbumFromNotification(retrySource: MakeAlbumRetrySource?) {
+        makeAlbumRetrySource = retrySource
+        Task { await mainPageViewModel.refreshAlbumsWithoutClearing() }
+        withAnimation(.easeInOut(duration: 0.18)) {
+            isTabBarHidden = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+            withAnimation(.easeInOut(duration: 0.24)) {
+                isPresentingMakeAlbum = true
+            }
+        }
+    }
+
+    // 실패 알림: 실패한 앨범을 조회해 앨범 만들기(자동 채우기) 또는 앨범 상세로 이동
+    private func openFailedAlbum(albumId: Int?) async {
+        var detail: AlbumDetail?
+        if let albumId {
+            detail = try? await albumService.fetchAlbum(albumId: albumId)
+        }
+        switch FailedAlbumDestination.resolve(albumId: albumId, detail: detail) {
+        case .makeAlbum(let retrySource):
+            presentMakeAlbumFromNotification(retrySource: retrySource)
+        case .albumDetail(let id):
+            handlePendingNotificationAction(.openAlbumDetail(albumId: String(id)))
         }
     }
 

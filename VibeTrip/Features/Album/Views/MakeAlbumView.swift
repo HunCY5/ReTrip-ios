@@ -52,7 +52,9 @@ struct MakeAlbumView: View {
     // 재시도 불가 오류: 확인 팝업 트리거
     private let onFatalError: () -> Void
     
+    // retrySource: 음악 생성에 실패한 앨범으로 다시 만들 때 채울 정보
     init(
+        retrySource: MakeAlbumRetrySource? = nil,
         onExit: @escaping () -> Void = {},
         onCreationStarted: @escaping () -> Void = {},
         onCreationSuccess: @escaping (Int) -> Void = { _ in },
@@ -64,7 +66,7 @@ struct MakeAlbumView: View {
         self.onCreationSuccess = onCreationSuccess
         self.onNetworkError = onNetworkError
         self.onFatalError = onFatalError
-        _viewModel = StateObject(wrappedValue: MakeAlbumViewModel())
+        _viewModel = StateObject(wrappedValue: MakeAlbumViewModel(retrySource: retrySource))
     }
     
     var body: some View {
@@ -193,6 +195,8 @@ struct MakeAlbumView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: isEntryPopupPresented)
+        // 다시 만들기: 이전 커버로 사진 칸 채우기
+        .task { await viewModel.loadRetryCoverImage() }
         // 토스트 애니메이션
         .animation(.easeInOut(duration: 0.2), value: viewModel.toastMessage)
         .onChange(of: viewModel.toastMessage) { _, newValue in
