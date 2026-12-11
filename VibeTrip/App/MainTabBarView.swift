@@ -479,7 +479,7 @@ struct MainTabBarView: View {
 
     private func handlePendingNotificationAction(_ action: NotificationNavigationAction) {
         switch action {
-        case .openMakeAlbum:
+        case .openMakeAlbum, .openFailedAlbum:
             Task { await mainPageViewModel.refreshAlbumsWithoutClearing() }
             withAnimation(.easeInOut(duration: 0.18)) {
                 isTabBarHidden = true

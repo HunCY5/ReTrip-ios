@@ -15,8 +15,8 @@ enum NotificationType {
     case generating(albumId: String?)
     // 앨범 생성 완료
     case completed(albumId: String) /// albumId: 이동할 앨범 식별자
-    // 앨범 생성 실패
-    case failed
+    // 앨범 생성 실패 (albumId: 실패한 앨범 식별자, 재생성 실패도 포함)
+    case failed(albumId: String?)
 }
 
 // MARK: - NotificationItem

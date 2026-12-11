@@ -49,7 +49,7 @@ extension AlarmResponse {
             guard let albumId else { return nil }
             return .completed(albumId: String(albumId))
         case "FAILED":
-            return .failed
+            return .failed(albumId: albumId.map { String($0) })
         default:
             return nil
         }
@@ -61,9 +61,7 @@ extension AlarmResponse {
         switch type {
         case .completed:
             return forceLineBreak(in: normalized, after: "완성되었습니다.")
-        case .failed:
-            return "앨범 만들기를 다시 시도해 주세요."
-        case .generating:
+        case .failed, .generating:
             return normalized
         }
     }

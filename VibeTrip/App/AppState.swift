@@ -17,6 +17,9 @@ enum NotificationNavigationAction: Equatable {
     // 앨범 생성 실패: MakeAlbumView
     case openMakeAlbum
 
+    // 음악 생성 실패 알림: 실패한 앨범 상태에 따라 앨범 만들기(자동 채우기) 또는 앨범 상세
+    case openFailedAlbum(albumId: String?)
+
     // 앨범 생성 중: MakeAlbumLoadingView
     case openAlbumCreationLoading(albumId: String?)
 
