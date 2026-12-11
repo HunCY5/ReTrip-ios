@@ -185,9 +185,11 @@ final class MainPageViewModel: ObservableObject {
     private func startPollingIfNeeded() async {
         let status = await notificationAuthorizationChecker()
         let shouldPoll = status != .authorized
-        for album in albums where !readyAlbumIds.contains(album.id) {
-            guard pollingTasks[album.id] == nil else { continue }
-            let albumId = album.id
+        let listedAlbumIds = albums.map(\.id)
+        // 이번 실행에서 생성 요청한 앨범은 실패로 목록에서 빠졌어도 결과(실패 팝업·이벤트)를 확인하도록 계속 조회
+        let pendingAlbumIdsOutsideList = pendingCreateAlbumIds.subtracting(listedAlbumIds).sorted()
+        for albumId in listedAlbumIds + pendingAlbumIdsOutsideList where !readyAlbumIds.contains(albumId) {
+            guard pollingTasks[albumId] == nil else { continue }
             if shouldPoll {
                 pollingTasks[albumId] = Task { [weak self] in
                     await self?.pollMusic(for: albumId)
