@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import UIKit
 @testable import VibeTrip
 
 // MARK: - StubAlbumService
@@ -16,6 +17,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
 
     var results: [Result<AlbumCreateResponse, Error>]
     private(set) var callCount = 0
+    private(set) var lastRequest: AlbumCreateRequest?
 
     init(results: [Result<AlbumCreateResponse, Error>]) {
         self.results = results
@@ -23,6 +25,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
 
     func createAlbum(request: AlbumCreateRequest) async throws -> AlbumCreateResponse {
         callCount += 1
+        lastRequest = request
         // results: 1개 남으면 소비하지 않고 유지 (이후 호출에도 동일 결과 반환)
         let result = results.count > 1 ? results.removeFirst() : results.first!
         switch result {
@@ -68,10 +71,14 @@ final class MakeAlbumViewModelTests: XCTestCase {
         sut = MakeAlbumViewModel(albumService: stub, analytics: analytics)
     }
 
-    // 필수 입력 항목을 모두 채운 유효 상태로 설정
+    // 필수 입력 항목을 모두 채운 유효 상태로 설정 (사진은 PNG 원본으로 선택한 상태)
     private func setupValidInput(lyricsOption: LyricsOption = .exclude, vocalGender: VocalGender? = nil) {
-        sut.selectedPhotoData = Data([0x00])
-        sut.selectedPhotoImage = nil
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        sut.selectedPhotoData = image.pngData()
+        sut.selectedPhotoImage = image
         sut.album.travelDestination = "서울"
         sut.album.startDate = Date()
         sut.album.endDate = Date()
@@ -145,12 +152,31 @@ final class MakeAlbumViewModelTests: XCTestCase {
         XCTAssertEqual(stub.callCount, 1)
     }
 
+    // 선택한 사진이 PNG여도 커버는 JPEG로 변환해 전송
+    func test_submitAlbum_convertsCoverPhotoToJPEG() async throws {
+        let stub = StubAlbumService(results: [.success(AlbumCreateResponse(albumId: 99))])
+        makeSUT(stub: stub)
+        setupValidInput()
+
+        let expectation = expectation(description: "onSuccess 호출")
+        sut.submitAlbum(
+            onStarted: {},
+            onSuccess: { _ in expectation.fulfill() },
+            onNetworkError: { _ in },
+            onFatalError: {}
+        )
+        await fulfillment(of: [expectation], timeout: 2.0)
+
+        let photoData = try XCTUnwrap(stub.lastRequest?.photoData)
+        // JPEG 파일 시작 바이트 (SOI 마커)
+        XCTAssertEqual(Array(photoData.prefix(2)), [0xFF, 0xD8])
+    }
+
     // MARK: - submitAlbum: 네트워크 오류 (첫 시도)
 
     // 첫 시도 네트워크 오류 -> onNetworkError 콜백 호출 (재시도 클로저 포함)
     func test_submitAlbum_networkError_firstAttempt_callsOnNetworkError() async {
-        let urlError = URLError(.notConnectedToInternet)
-        let stub = StubAlbumService(results: [.failure(APIClientError.networkError(urlError))])
+        let stub = StubAlbumService(results: [.failure(AlbumError.networkError)])
         makeSUT(stub: stub)
         setupValidInput()
 
@@ -171,9 +197,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
 
     // 첫 시도 네트워크 오류 -> 재시도 성공 -> onSuccess 콜백 호출
     func test_submitAlbum_networkError_retrySuccess_callsOnSuccess() async {
-        let urlError = URLError(.notConnectedToInternet)
         let stub = StubAlbumService(results: [
-            .failure(APIClientError.networkError(urlError)),    // 첫 시도: 실패
+            .failure(AlbumError.networkError),    // 첫 시도: 실패
             .success(AlbumCreateResponse(albumId: 55))          // 재시도: 성공
         ])
         makeSUT(stub: stub)
@@ -205,10 +230,9 @@ final class MakeAlbumViewModelTests: XCTestCase {
 
     // 첫 시도 네트워크 오류 -> 재시도도 네트워크 오류 -> onFatalError 호출
     func test_submitAlbum_networkError_retryAlsoFails_callsOnFatalError() async {
-        let urlError = URLError(.notConnectedToInternet)
         let stub = StubAlbumService(results: [
-            .failure(APIClientError.networkError(urlError)),    // 첫 시도: 실패
-            .failure(APIClientError.networkError(urlError))    // 재시도: 실패
+            .failure(AlbumError.networkError),    // 첫 시도: 실패
+            .failure(AlbumError.networkError)    // 재시도: 실패
         ])
         makeSUT(stub: stub)
         setupValidInput()
@@ -234,7 +258,7 @@ final class MakeAlbumViewModelTests: XCTestCase {
 
     // 서버 오류 (재시도 불가) -> 바로 onFatalError 호출
     func test_submitAlbum_serverError_callsOnFatalError() async {
-        let stub = StubAlbumService(results: [.failure(APIClientError.serverError(.e400))])
+        let stub = StubAlbumService(results: [.failure(AlbumError.serverError)])
         makeSUT(stub: stub)
         setupValidInput()
 
@@ -255,7 +279,7 @@ final class MakeAlbumViewModelTests: XCTestCase {
 
     // 서버 에러로 fatalError 분기 진입 시 album_create_fail이 step=album_request로 기록되는지 검증
     func test_submitAlbum_serverError_logsAlbumCreateFail() async {
-        let stub = StubAlbumService(results: [.failure(APIClientError.serverError(.e400))])
+        let stub = StubAlbumService(results: [.failure(AlbumError.serverError)])
         let analytics = MockAnalyticsService()
         makeSUT(stub: stub, analytics: analytics)
         setupValidInput()

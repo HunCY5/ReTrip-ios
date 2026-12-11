@@ -21,6 +21,7 @@ final class MainPageViewModel: ObservableObject {
     @Published private(set) var errorMessage: String? = nil // 에러 발생 시 메시지
     @Published private(set) var didFinishInitialLoad: Bool = false // 최초 API 응답 완료 여부
     @Published private(set) var lastCompletedAlbumId: Int? = nil  // 가장 최근 완료된 앨범 ID (FCM 및 폴링 공통)
+    @Published private(set) var lastFailedAlbumId: Int? = nil     // 가장 최근 음악 생성에 실패한 앨범 ID
 
     // 신고로 숨긴 앨범 ID 목록 (클라이언트 인메모리, API 연동 전 목 처리)
     private var hiddenAlbumIds: Set<Int> = []
@@ -62,6 +63,11 @@ final class MainPageViewModel: ObservableObject {
     private var pendingCreateAlbumIds: Set<Int> = []
     // 폴링 간격 (기본 5초, 테스트 시 0으로 주입 가능)
     private let pollingInterval: UInt64
+    // 최대 폴링 횟수 (5초 간격 기준 20분)
+    // 서버가 15분 넘게 멈춘 생성을 5분 주기로 실패 처리하므로 그 시점까지 결과를 기다림
+    private let maximumPollingAttempts = 240
+    // 음악 생성 단계 실패 추적용 error_type 값 (푸시 실패 수신과 같은 값)
+    private static let musicGenerationFailedErrorType = "music_generation_failed"
 
     // MARK: - Init
 
@@ -179,9 +185,11 @@ final class MainPageViewModel: ObservableObject {
     private func startPollingIfNeeded() async {
         let status = await notificationAuthorizationChecker()
         let shouldPoll = status != .authorized
-        for album in albums where !readyAlbumIds.contains(album.id) {
-            guard pollingTasks[album.id] == nil else { continue }
-            let albumId = album.id
+        let listedAlbumIds = albums.map(\.id)
+        // 이번 실행에서 생성 요청한 앨범은 실패로 목록에서 빠졌어도 결과(실패 팝업·이벤트)를 확인하도록 계속 조회
+        let pendingAlbumIdsOutsideList = pendingCreateAlbumIds.subtracting(listedAlbumIds).sorted()
+        for albumId in listedAlbumIds + pendingAlbumIdsOutsideList where !readyAlbumIds.contains(albumId) {
+            guard pollingTasks[albumId] == nil else { continue }
             if shouldPoll {
                 pollingTasks[albumId] = Task { [weak self] in
                     await self?.pollMusic(for: albumId)
@@ -203,8 +211,7 @@ final class MainPageViewModel: ObservableObject {
             return
         }
         if let detail = try? await albumService.fetchAlbum(albumId: albumId),
-           detail.musicUrl != nil {
-            await finalizeCompletion(detail: detail, for: albumId)
+           await finalizeIfFinished(detail: detail, for: albumId) {
             return
         }
         // 단건 확인 실패: 반복 폴링으로 폴백
@@ -221,8 +228,7 @@ final class MainPageViewModel: ObservableObject {
         pollingTasks[albumId]?.cancel()
         pollingTasks[albumId] = nil
         if let detail = try? await albumService.fetchAlbum(albumId: albumId),
-           detail.musicUrl != nil {
-            await finalizeCompletion(detail: detail, for: albumId)
+           await finalizeIfFinished(detail: detail, for: albumId) {
             return
         }
         // 단건 확인 실패: 반복 폴링으로 폴백
@@ -231,19 +237,31 @@ final class MainPageViewModel: ObservableObject {
         }
     }
 
-    // musicUrl 조회: 즉시 1회 확인 후 5초 간격, 최대 120회(10분)
+    // musicUrl 조회: 즉시 1회 확인 후 5초 간격, 최대 maximumPollingAttempts회
     private func pollMusic(for albumId: Int) async {
-        for attempt in 0..<120 {
+        for attempt in 0..<maximumPollingAttempts {
             if attempt > 0 {
                 try? await Task.sleep(nanoseconds: pollingInterval)
             }
             guard !Task.isCancelled else { return }
             guard let detail = try? await albumService.fetchAlbum(albumId: albumId),
-                  detail.musicUrl != nil else { continue }
-            await finalizeCompletion(detail: detail, for: albumId)
+                  await finalizeIfFinished(detail: detail, for: albumId) else { continue }
             return
         }
         pollingTasks[albumId] = nil
+    }
+
+    // 조회 결과가 완료·실패 중 하나면 해당 처리 후 true, 아직 생성 중이면 false
+    private func finalizeIfFinished(detail: AlbumDetail, for albumId: Int) async -> Bool {
+        if detail.musicUrl != nil {
+            await finalizeCompletion(detail: detail, for: albumId)
+            return true
+        }
+        if detail.isMusicGenerationFailed {
+            finalizeFailure(for: albumId)
+            return true
+        }
+        return false
     }
 
     // FCM·폴링·1회 확인 세 경로의 완료 처리를 모으는 단일 진입점
@@ -285,6 +303,21 @@ final class MainPageViewModel: ObservableObject {
             .hasLyrics: detail.withLyrics,
             .vocalGender: detail.vocalGender?.serverValue ?? "none",
             .hasCommentary: !(detail.comment?.isEmpty ?? true)
+        ])
+    }
+
+    // 음악 생성 실패 시: 카드 제거 + 실패 신호 + 폴링 Task 정리
+    // - 처음 생성에 실패한 앨범은 목록 조회에서도 빠지므로 화면에서도 바로 제거
+    // - 이번 실행에서 생성 요청한 앨범만 album_create_fail 전송
+    private func finalizeFailure(for albumId: Int) {
+        pollingTasks[albumId] = nil
+        albums.removeAll { $0.id == albumId }
+        lastFailedAlbumId = albumId
+
+        guard pendingCreateAlbumIds.remove(albumId) != nil else { return }
+        analytics.log(.albumCreateFail, parameters: [
+            .step: AnalyticsStep.musicGeneration.rawValue,
+            .errorType: Self.musicGenerationFailedErrorType
         ])
     }
 

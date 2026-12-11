@@ -52,19 +52,6 @@ struct AlbumCreateResponse: Decodable {
     let albumId: Int
 }
 
-// MARK: - AlbumCreateRequestBody
-
-// multipart request 파트
-private struct AlbumCreateRequestBody: Encodable {
-    let region: String
-    let travelStartDate: String
-    let travelEndDate: String
-    let genre: String
-    let withLyrics: Bool
-    let vocalGender: String
-    let comment: String
-}
-
 // MARK: - AlbumService
 
 final class AlbumService: AlbumServiceProtocol {
@@ -82,6 +69,13 @@ final class AlbumService: AlbumServiceProtocol {
         static let createAlbumLog = "create_album_log"
         static let updateAlbumLog = "update_album_log"
     }
+
+    private enum EdgeFunction {
+        static let generateMusic = "generate-music"
+    }
+
+    // 가사 없는 음악의 보컬 성별 값 (DB vocal_gender "N")
+    private static let noVocalServerValue = "N"
 
     // 메인 화면 카드 표시에 필요한 컬럼
     private static let albumCardColumns =
@@ -142,61 +136,53 @@ final class AlbumService: AlbumServiceProtocol {
         )
     }
 
-    // 커버 이미지 + 앨범 정보: multipart/form-data로 전송해 앨범 생성
+    // 커버 업로드 -> 앨범 추가 -> 음악 생성 요청 순서로 앨범 생성
+    // - DB가 앨범 추가를 거절한 경우에만 올린 커버 정리
+    //   (응답을 받지 못한 경우는 이미 저장됐을 수 있어 커버가 깨지지 않도록 유지)
+    // - 음악 생성 요청에 실패하면 만든 앨범과 커버를 정리해 재시도 시 처음부터 다시 생성
+    // - 오류는 화면에서 재시도 여부를 판단할 수 있도록 AlbumError로 변환
     func createAlbum(request: AlbumCreateRequest) async throws -> AlbumCreateResponse {
-        // 서버 필드명 기준으로 JSON 파트 구성
-        let body = AlbumCreateRequestBody(
-            region: request.location,
-            travelStartDate: Self.dateFormatter.string(from: request.startDate),
-            travelEndDate: Self.dateFormatter.string(from: request.endDate),
-            genre: request.genre.serverValue(for: request.lyricsOption),
-            withLyrics: request.lyricsOption == .include,
-            // 가사 없음(nil): vocalGender: "N", 가사 있음: "M"/"F"
-            vocalGender: request.vocalGender?.serverValue ?? "N",
-            comment: request.comment
-        )
-        var formData = MultipartFormData()
-        try formData.append(name: "request", encodable: body)
-        formData.append(name: "coverImage", imageData: request.photoData)
-
-        let endpoint = APIEndpoint(path: "/api/v1/albums", method: .post)
-        #if DEBUG
-        print(
-            """
-            [AlbumCreate][Request]
-            - region: \(body.region)
-            - travelStartDate: \(body.travelStartDate)
-            - travelEndDate: \(body.travelEndDate)
-            - genre: \(body.genre)
-            - withLyrics: \(body.withLyrics)
-            - vocalGender: \(body.vocalGender)
-            - comment: \(body.comment)
-            - coverImageBytes: \(request.photoData.count)
-            """
-        )
-        #endif
-
         do {
-            let response: AlbumCreateResponse = try await apiClient.upload(endpoint, formData: formData)
-            #if DEBUG
-            print("[AlbumCreate][Response] SUCCESS albumId=\(response.albumId)")
-            #endif
-            return response
-        } catch APIClientError.serverError(let code) {
-            #if DEBUG
-            print("[AlbumCreate][Response] ERROR serverError=\(code.rawValue)")
-            #endif
-            throw APIClientError.serverError(code)
-        } catch APIClientError.networkError(let urlError) {
-            #if DEBUG
-            print("[AlbumCreate][Response] ERROR networkError=\(urlError.code.rawValue)")
-            #endif
-            throw APIClientError.networkError(urlError)
+            let memberId = try await supabase.auth.session.user.id
+            let coverPath = try await storage.uploadImage(request.photoData, bucket: .covers, memberId: memberId)
+
+            let payload = AlbumInsertPayload(
+                memberId: memberId,
+                region: request.location,
+                travelStartDate: Self.dateFormatter.string(from: request.startDate),
+                travelEndDate: Self.dateFormatter.string(from: request.endDate),
+                comment: request.comment,
+                coverImagePath: coverPath
+            )
+            let album: AlbumIdRow
+            do {
+                album = try await supabase.from(Table.album)
+                    .insert(payload)
+                    .select("id")
+                    .single()
+                    .execute()
+                    .value
+            } catch {
+                if Self.isRejectedByDatabase(error) {
+                    await storage.removeFiles(bucket: .covers, paths: [coverPath])
+                }
+                throw error
+            }
+
+            do {
+                try await requestMusicGeneration(
+                    albumId: album.id,
+                    genre: request.genre,
+                    lyricsOption: request.lyricsOption,
+                    vocalGender: request.vocalGender
+                )
+            } catch {
+                await discardCreatedAlbum(albumId: album.id, coverPath: coverPath)
+                throw error
+            }
+            return AlbumCreateResponse(albumId: album.id)
         } catch {
-            #if DEBUG
-            print("[AlbumCreate][Response] ERROR unknown=\(error)")
-            #endif
-            throw error
+            throw Self.albumError(from: error)
         }
     }
     
@@ -230,12 +216,9 @@ final class AlbumService: AlbumServiceProtocol {
     
     // 앨범 정보 수정 + (사진 변경 시) 커버 교체
     // - 새 커버 업로드 -> 앨범 정보 변경 -> 이전 커버 삭제 순서로 진행해 커버가 비는 상태 방지
-    // - 음악 재생성은 음악 생성 처리와 연결되기 전까지 지원하지 않음
+    // - 음악 재생성을 선택하면 앨범 정보 변경 후 음악 생성 함수로 재생성 시작
+    //   (재생성 요청에 실패해도 이미 저장된 앨범 정보는 유지)
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws {
-        guard !request.regenerateMusic else {
-            throw AlbumError.unknown
-        }
-
         var newCoverPath: String?
         var oldCoverPath: String?
         if let photoData = request.photoData {
@@ -272,6 +255,17 @@ final class AlbumService: AlbumServiceProtocol {
         if let oldCoverPath {
             await storage.removeFiles(bucket: .covers, paths: [oldCoverPath])
         }
+
+        guard request.regenerateMusic else { return }
+        guard let albumIdValue = Int(albumId) else {
+            throw AlbumError.unknown
+        }
+        try await requestMusicGeneration(
+            albumId: albumIdValue,
+            genre: request.genre,
+            lyricsOption: request.lyricsOption,
+            vocalGender: request.vocalGender
+        )
     }
 
     // 앨범 삭제 후 관련 파일 정리
@@ -383,6 +377,16 @@ final class AlbumService: AlbumServiceProtocol {
         return postgrestError.code != nil
     }
 
+    // Supabase·네트워크 오류 -> 앨범 오류
+    // - 네트워크 연결 문제(URLError): 재시도 가능한 networkError
+    // - 그 외 응답 오류: serverError
+    private static func albumError(from error: Error) -> AlbumError {
+        if let albumError = error as? AlbumError {
+            return albumError
+        }
+        return error is URLError ? .networkError : .serverError
+    }
+
     // 로그 삭제 후 사진 파일 정리
     // - 로그 행 삭제 시 사진 행은 DB에서 함께 삭제
     // - 행이 사라지면 파일 경로를 알 수 없으므로 삭제 전에 경로를 먼저 수집
@@ -417,6 +421,41 @@ final class AlbumService: AlbumServiceProtocol {
 
     // MARK: - Private
 
+    // 음악 생성 함수 호출 (커버 분석·음악 생성은 함수가 백그라운드에서 진행하고 바로 응답)
+    private func requestMusicGeneration(
+        albumId: Int,
+        genre: AlbumGenre,
+        lyricsOption: LyricsOption,
+        vocalGender: VocalGender?
+    ) async throws {
+        let payload = GenerateMusicPayload(
+            albumId: albumId,
+            genre: genre.serverValue(for: lyricsOption),
+            vocalGender: vocalGender?.serverValue ?? Self.noVocalServerValue
+        )
+        try await supabase.functions.invoke(
+            EdgeFunction.generateMusic,
+            options: FunctionInvokeOptions(body: payload)
+        )
+    }
+
+    // 음악 생성을 시작하지 못한 앨범 정리
+    // - 앨범 행 삭제가 확인된 경우에만 커버 정리 (삭제되지 않은 앨범의 커버가 깨지지 않도록)
+    private func discardCreatedAlbum(albumId: Int, coverPath: String) async {
+        do {
+            try await supabase.from(Table.album)
+                .delete()
+                .eq("id", value: albumId)
+                .execute()
+        } catch {
+            #if DEBUG
+            print("[AlbumCreate] 앨범 정리 실패 albumId=\(albumId): \(error)")
+            #endif
+            return
+        }
+        await storage.removeFiles(bucket: .covers, paths: [coverPath])
+    }
+
     // 앨범의 현재 커버 이미지 경로 조회
     private func fetchCoverImagePath(albumId: String) async throws -> String {
         let row: AlbumCoverRow = try await supabase.from(Table.album)
@@ -449,20 +488,23 @@ final class AlbumService: AlbumServiceProtocol {
 
     // 조회 결과 -> 상세 모델
     // 음악 생성 완료 전에는 musicUrl nil -> 화면에서 생성 중 상태로 판단
+    // 재생성에 실패한 경우는 이전 음악 파일이 남아 있으므로 이전 음악을 그대로 재생
     private func makeAlbumDetail(from row: AlbumDetailRow) -> AlbumDetail {
         let music = row.albumMusic
-        let isMusicReady = music?.status == AlbumMusicStatusValue.completed
+        let musicStatus = music.flatMap { AlbumMusicStatus(serverValue: $0.status) }
+        let isMusicPlayable = musicStatus == .completed || musicStatus == .failed
         return AlbumDetail(
             title: row.title?.isEmpty == true ? nil : row.title,
             coverImageUrl: storage.publicURL(bucket: .covers, path: row.coverImagePath),
             region: row.region,
             travelStartDate: row.travelStartDate,
             travelEndDate: row.travelEndDate,
-            musicUrl: isMusicReady ? storage.publicURL(bucket: .music, path: music?.musicPath) : nil,
+            musicUrl: isMusicPlayable ? storage.publicURL(bucket: .music, path: music?.musicPath) : nil,
             genre: music.flatMap { AlbumGenre(serverValue: $0.genre) },
             vocalGender: music.flatMap { VocalGender(serverValue: $0.vocalGender) },
             withLyrics: music?.withLyrics ?? false,
-            comment: row.comment
+            comment: row.comment,
+            musicStatus: musicStatus
         )
     }
 
@@ -497,9 +539,18 @@ final class AlbumService: AlbumServiceProtocol {
     private static let postedAtFormatter = ISO8601DateFormatter()
 }
 
-// 음악 생성 상태 (DB music_status)
-private enum AlbumMusicStatusValue {
-    static let completed = "COMPLETED"
+// MARK: - AlbumMusicStatus + Server Value
+
+private extension AlbumMusicStatus {
+    // DB music_status 값 -> 음악 생성 상태
+    init?(serverValue: String) {
+        switch serverValue {
+        case "CREATING": self = .creating
+        case "COMPLETED": self = .completed
+        case "FAILED": self = .failed
+        default: return nil
+        }
+    }
 }
 
 // MARK: - AlbumGenre + Server Value
@@ -572,6 +623,11 @@ private nonisolated struct AlbumDetailRow: Decodable {
         case travelEndDate = "travel_end_date"
         case albumMusic = "album_music"
     }
+}
+
+// 추가한 앨범 id 조회 결과
+private nonisolated struct AlbumIdRow: Decodable {
+    let id: Int
 }
 
 // 앨범 커버 경로 조회 결과
@@ -669,6 +725,31 @@ private nonisolated struct AlbumLogRow: Decodable {
 }
 
 // MARK: - Supabase Payload
+
+// 앨범 추가 (제목은 커버 사진 분석 후 채워지므로 생략)
+private nonisolated struct AlbumInsertPayload: Encodable {
+    let memberId: UUID
+    let region: String
+    let travelStartDate: String
+    let travelEndDate: String
+    let comment: String
+    let coverImagePath: String
+
+    enum CodingKeys: String, CodingKey {
+        case region, comment
+        case memberId = "member_id"
+        case travelStartDate = "travel_start_date"
+        case travelEndDate = "travel_end_date"
+        case coverImagePath = "cover_image_path"
+    }
+}
+
+// 음악 생성 함수 요청 본문 (generate-music)
+private nonisolated struct GenerateMusicPayload: Encodable {
+    let albumId: Int
+    let genre: String
+    let vocalGender: String
+}
 
 // 앨범 정보 수정 (커버 미변경 시 coverImagePath 생략)
 private nonisolated struct AlbumUpdatePayload: Encodable {
@@ -791,7 +872,8 @@ final class MockAlbumService: AlbumServiceProtocol {
             region: "일본 오사카",
             travelStartDate: "2026-01-12",
             travelEndDate: "2026-01-15",
-            musicUrl: isReady ? URL(string: "https://example.com/music.mp3") : nil
+            musicUrl: isReady ? URL(string: "https://example.com/music.mp3") : nil,
+            musicStatus: isReady ? .completed : .creating
         )
     }
 
