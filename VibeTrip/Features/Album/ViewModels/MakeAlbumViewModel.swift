@@ -173,6 +173,14 @@ final class MakeAlbumViewModel: ObservableObject {
         album.albumCommentary = String((detail.comment ?? "").prefix(maximumCommentaryCount))
     }
 
+    // 다시 만들기에 성공하면 음악 생성에 실패했던 이전 앨범 삭제 (커버 포함)
+    // - 이전 앨범은 목록에서 이미 숨겨져 있으므로 삭제에 실패해도 무시
+    private func discardRetriedAlbum() async {
+        guard let retryAlbumId else { return }
+        self.retryAlbumId = nil
+        try? await albumService.deleteAlbum(albumId: String(retryAlbumId))
+    }
+
     // 앨범 여행 날짜 형식 ("yyyy-MM-dd")
     private static let retryDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -347,6 +355,7 @@ final class MakeAlbumViewModel: ObservableObject {
         do {
             let response = try await albumService.createAlbum(request: request)
             onSuccess(response.albumId)
+            await discardRetriedAlbum()
         } catch AlbumError.networkError where !isRetry {
             #if DEBUG
             print("[AlbumCreate][Flow] networkError firstAttempt")
