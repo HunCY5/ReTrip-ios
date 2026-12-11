@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Supabase
 
 // MARK: - AlarmResponse
 
@@ -135,22 +136,80 @@ protocol AlarmServiceProtocol {
 
 // MARK: - AlarmService
 
+// Supabase 알림 테이블 조회·삭제 (본인 알림만 조회·삭제됨, RLS)
 final class AlarmService: AlarmServiceProtocol {
 
-    private let apiClient: APIClientProtocol
+    // MARK: - Constants
 
-    init(apiClient: APIClientProtocol = APIClient.shared) {
-        self.apiClient = apiClient
+    private enum Table {
+        static let alarm = "alarm"
     }
 
+    private static let alarmColumns = "id,title,description,alarm_type,album_id,created_at"
+    private static let idColumn = "id"
+
+    private let supabase: SupabaseClient
+
+    init(supabase: SupabaseClient = SupabaseClientProvider.shared) {
+        self.supabase = supabase
+    }
+
+    // 최신순 전체 알림
     func fetchAlarms() async throws -> [AlarmResponse] {
-        let endpoint = APIEndpoint(path: "/api/v1/alarms", method: .get)
-        return try await apiClient.request(endpoint)
+        let rows: [AlarmRow] = try await supabase.from(Table.alarm)
+            .select(Self.alarmColumns)
+            .order(Self.idColumn, ascending: false)
+            .execute()
+            .value
+        return rows.map(Self.makeAlarmResponse)
     }
 
     func deleteAlarm(alarmId: Int) async throws {
-        let endpoint = APIEndpoint(path: "/api/v1/alarms/\(alarmId)", method: .delete)
-        try await apiClient.perform(endpoint)
+        // 삭제된 행을 1건 반환받아 본인 알림이 아닌 경우(RLS로 0건) 실패 처리
+        try await supabase.from(Table.alarm)
+            .delete()
+            .eq(Self.idColumn, value: alarmId)
+            .select(Self.idColumn)
+            .single()
+            .execute()
+    }
+
+    // MARK: - Private
+
+    private static func makeAlarmResponse(from row: AlarmRow) -> AlarmResponse {
+        AlarmResponse(
+            alarmId: row.id,
+            title: row.title,
+            description: row.description,
+            alarmType: row.alarmType,
+            createdAt: makeCreatedAt(from: row.createdAt),
+            albumId: row.albumId
+        )
+    }
+
+    // DB 작성 시각은 소수 초 자릿수가 일정하지 않아(최대 6자리) 소수 초를 제거해 ISO8601로 해석되게 함
+    private static func makeCreatedAt(from createdAt: String) -> String {
+        createdAt.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+    }
+}
+
+// MARK: - AlarmRow
+
+private nonisolated struct AlarmRow: Decodable {
+    let id: Int
+    let title: String
+    let description: String
+    let alarmType: String
+    let albumId: Int?
+    let createdAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case description
+        case alarmType = "alarm_type"
+        case albumId = "album_id"
+        case createdAt = "created_at"
     }
 }
 
