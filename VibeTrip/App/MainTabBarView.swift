@@ -106,6 +106,10 @@ struct MainTabBarView: View {
                 appState.pendingNotificationAction = nil
                 handlePendingNotificationAction(action)
             }
+            if let failedAlbumId = appState.fcmFailedAlbumId {
+                appState.fcmFailedAlbumId = nil
+                mainPageViewModel.handleMusicGenerationFailedPush(albumId: failedAlbumId)
+            }
             guard appState.needsActiveCheck else { return }
             appState.needsActiveCheck = false
             Task { await processActiveCheck() }
@@ -121,6 +125,12 @@ struct MainTabBarView: View {
             guard let albumId else { return }
             appState.fcmCompletedAlbumId = nil
             Task { await mainPageViewModel.handleAlbumCompleted(albumId: albumId) }
+        }
+        // FCM 처음 생성 실패 수신·탭 시: 폴링 중단 + 카드 제거 + 실패 팝업·이벤트 처리
+        .onChange(of: appState.fcmFailedAlbumId) { _, albumId in
+            guard let albumId else { return }
+            appState.fcmFailedAlbumId = nil
+            mainPageViewModel.handleMusicGenerationFailedPush(albumId: albumId)
         }
         .fullScreenCover(item: $presentedAlbumDetail, onDismiss: {
             // 딥링크로 인한 dismiss인 경우: dismiss 완료 직후 새 앨범 상세로 진입

@@ -19,18 +19,12 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         static let notificationKey = "isNotificationEnabled"
         // Firebase Analytics 내부 디버그 모드 토글 키 -> Xcode 실행/TestFlight 빌드에서 DebugView 활성화
         static let firebaseDebugModeKey = "/google/measurement/debug_mode"
-        // 음악 생성 실패 식별용 error_type 값 -> FCM FAILED 수신 시
-        static let musicGenerationFailedErrorType = "music_generation_failed"
     }
-
-    // FCM FAILED 수신 시 음악 생성 실패 추적용
-    private let analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService()
-    // album_create_fail 이중 전송 방지 (willPresent + didReceive 동일 알림 수신 시)
-    private var firedCreateFailAlbumIds: Set<Int> = []
 
     // appState 설정 전에 수신된 콜백 신호를 버퍼링하기 위한 프로퍼티
     private struct PendingReceivePayload {
         let navigationAction: NotificationNavigationAction?
+        let failedAlbumId: Int?
     }
     private var pendingNeedsActiveCheck = false
     private var pendingReceivePayload: PendingReceivePayload? = nil
@@ -47,6 +41,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
                 Task { @MainActor in
                     appState.needsNotificationRefresh = true
                     appState.pendingNotificationAction = pending.navigationAction
+                    if let failedAlbumId = pending.failedAlbumId {
+                        appState.fcmFailedAlbumId = failedAlbumId
+                    }
                 }
             }
         }
@@ -119,10 +116,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let userInfo = notification.request.content.userInfo
         let payload = FCMPayload.decode(from: userInfo)
-        // 음악 생성 단계 실패 추적 -> Suno API 결과 FCM FAILED 수신
-        if payload?.type == "FAILED" {
-            logAlbumCreateFailIfNeeded(payload: payload)
-        }
+        let failedAlbumId = Self.firstCreationFailedAlbumId(from: payload)
         Task { @MainActor in
             appState?.needsNotificationRefresh = true
             if payload?.type == "FAILED" {
@@ -130,6 +124,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
             }
             if payload?.type == "COMPLETED", let albumId = payload?.data?.albumId {
                 appState?.fcmCompletedAlbumId = albumId
+            }
+            if let failedAlbumId {
+                appState?.fcmFailedAlbumId = failedAlbumId
             }
         }
         completionHandler([.banner, .list, .sound, .badge])
@@ -141,34 +138,32 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let userInfo = response.notification.request.content.userInfo
         let payload = FCMPayload.decode(from: userInfo)
-        if payload?.type == "FAILED" {
-            logAlbumCreateFailIfNeeded(payload: payload)
-        }
+        let failedAlbumId = Self.firstCreationFailedAlbumId(from: payload)
         let navigationAction = payload?.toNavigationAction()
         if let appState {
             Task { @MainActor in
                 appState.needsNotificationRefresh = true
                 appState.pendingNotificationAction = navigationAction
+                if let failedAlbumId {
+                    appState.fcmFailedAlbumId = failedAlbumId
+                }
             }
         } else {
-            pendingReceivePayload = PendingReceivePayload(navigationAction: navigationAction)
+            pendingReceivePayload = PendingReceivePayload(
+                navigationAction: navigationAction,
+                failedAlbumId: failedAlbumId
+            )
         }
         completionHandler()
     }
 
-    // MARK: - Analytics
+    // MARK: - Failure
 
-    // 음악 생성 실패 이벤트 전송 (albumId 기반 이중 전송 방지)
-    private func logAlbumCreateFailIfNeeded(payload: FCMPayload?) {
-        let albumId = payload?.error?.data?.albumId ?? payload?.data?.albumId
-        if let albumId {
-            guard !firedCreateFailAlbumIds.contains(albumId) else { return }
-            firedCreateFailAlbumIds.insert(albumId)
-        }
-        analytics.log(.albumCreateFail, parameters: [
-            .step: AnalyticsStep.musicGeneration.rawValue,
-            .errorType: Constants.musicGenerationFailedErrorType
-        ])
+    // 처음 생성 실패 푸시의 앨범 ID (재생성 실패는 이전 음악이 남아 제외)
+    // 실패 처리·album_create_fail 전송은 MainPageViewModel에서 앨범당 1회 처리
+    private static func firstCreationFailedAlbumId(from payload: FCMPayload?) -> Int? {
+        guard let payload, payload.isFirstCreationFailure else { return nil }
+        return payload.failedAlbumId
     }
 }
 
