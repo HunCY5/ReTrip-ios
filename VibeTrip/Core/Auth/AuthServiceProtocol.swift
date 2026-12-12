@@ -26,6 +26,10 @@ protocol AppleAuthServiceProtocol {
     /// nonce: 해시된 nonce -> 발급되는 identityToken에 포함
     /// 사용자 취소 시: LoginError.cancelled throw
     func login(nonce: String) async throws -> (identityToken: String, fullName: String?)
+
+    /// 탈퇴 전 재인증: Apple 토큰 해지에 쓸 authorizationCode 반환
+    /// 사용자 취소 시: LoginError.cancelled throw
+    func requestAuthorizationCode() async throws -> String
 }
 
 // MARK: - 세션 인증 프로토콜

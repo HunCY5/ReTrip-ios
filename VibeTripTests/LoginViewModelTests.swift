@@ -28,6 +28,13 @@ final class MockAppleAuthService: AppleAuthServiceProtocol {
         receivedNonce = nonce
         return try result.get()
     }
+
+    var authorizationCodeResult: Result<String, Error> = .success("mock-apple-authorization-code")
+    private(set) var authorizationCodeRequestCount = 0
+    func requestAuthorizationCode() async throws -> String {
+        authorizationCodeRequestCount += 1
+        return try authorizationCodeResult.get()
+    }
 }
 
 // MARK: - Tests
