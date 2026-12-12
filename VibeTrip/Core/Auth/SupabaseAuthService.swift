@@ -179,7 +179,19 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
     }
 
     var currentProvider: LoginProvider? {
-        guard case let .string(provider) = client.auth.currentSession?.user.appMetadata[Self.providerMetadataKey] else {
+        guard let user = client.auth.currentSession?.user else { return nil }
+        return Self.loginProvider(of: user)
+    }
+
+    // 회원의 로그인 제공자 판별
+    // - 애플 계정이 연결되어 있으면 애플 (같은 이메일로 자동 연결된 경우 포함, 탈퇴 함수의 Apple 회원 판별과 동일)
+    // - 그 외에는 가입 시 제공자
+    static func loginProvider(of user: User) -> LoginProvider? {
+        let hasAppleIdentity = user.identities?.contains { $0.provider == LoginProvider.apple.rawValue } ?? false
+        if hasAppleIdentity {
+            return .apple
+        }
+        guard case let .string(provider) = user.appMetadata[providerMetadataKey] else {
             return nil
         }
         return LoginProvider(rawValue: provider)
