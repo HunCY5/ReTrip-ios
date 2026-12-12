@@ -63,6 +63,8 @@ final class MainPageViewModel: ObservableObject {
     private var pendingCreateAlbumIds: Set<Int> = []
     // album_create_fail을 전송한 앨범 ID 집합 (푸시·폴링 중복 전송 방지)
     private var loggedCreateFailAlbumIds: Set<Int> = []
+    // 실패 처리한 앨범 ID 집합 (푸시 수신·탭, 폴링이 겹쳐도 카드 제거·실패 신호는 1회)
+    private var failedAlbumIds: Set<Int> = []
     // 폴링 간격 (기본 5초, 테스트 시 0으로 주입 가능)
     private let pollingInterval: UInt64
     // 최대 폴링 횟수 (5초 간격 기준 20분)
@@ -320,8 +322,10 @@ final class MainPageViewModel: ObservableObject {
     // - 이번 실행에서 생성 요청한 앨범이거나 처음 생성 실패 푸시로 확인된 앨범만 album_create_fail 전송 (앨범당 1회)
     private func finalizeFailure(for albumId: Int, isConfirmedCreateFailure: Bool = false) {
         pollingTasks[albumId] = nil
-        albums.removeAll { $0.id == albumId }
-        lastFailedAlbumId = albumId
+        if failedAlbumIds.insert(albumId).inserted {
+            albums.removeAll { $0.id == albumId }
+            lastFailedAlbumId = albumId
+        }
 
         let wasPendingCreate = pendingCreateAlbumIds.remove(albumId) != nil
         guard wasPendingCreate || isConfirmedCreateFailure,
