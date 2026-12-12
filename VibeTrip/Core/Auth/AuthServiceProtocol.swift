@@ -45,6 +45,9 @@ protocol SessionAuthServiceProtocol {
 
     /// 로그아웃: 현재 기기의 푸시 수신 등록 해제 후 세션 종료
     func signOut(deviceId: String) async
+
+    /// FCM 토큰 변경 시 현재 기기의 푸시 수신 토큰 갱신 (로그인 상태일 때만)
+    func updateDeviceToken(deviceId: String, fcmToken: String) async
 }
 
 // 세션 발급에 필요한 소셜 로그인 결과

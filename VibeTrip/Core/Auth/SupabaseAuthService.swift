@@ -171,6 +171,11 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
         }
     }
 
+    func updateDeviceToken(deviceId: String, fcmToken: String) async {
+        guard let memberId = client.auth.currentSession?.user.id else { return }
+        await registerDevice(memberId: memberId, deviceId: deviceId, fcmToken: fcmToken)
+    }
+
     // 푸시 수신 기기 등록 (같은 기기는 FCM 토큰만 갱신)
     private func registerDevice(memberId: UUID, deviceId: String, fcmToken: String) async {
         guard !deviceId.isEmpty, !fcmToken.isEmpty else { return }

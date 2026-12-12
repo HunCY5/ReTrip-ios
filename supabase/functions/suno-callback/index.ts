@@ -6,8 +6,10 @@
 // - 실패: 생성 중인 음악 상태를 실패로 반영
 // - 같은 작업의 콜백이 여러 번 와도 한 번만 반영
 // - 음악 파일은 작업마다 같은 이름으로 저장하므로 이 작업의 파일은 지우지 않고, 재생성 완료 시 이전 음악 파일만 정리
+// - 완료·실패를 실제로 반영한 경우에만 알림 발송 (Suno 응답 제한 시간 때문에 실패 콜백의 알림은 응답 후 발송)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { notifyMusicStatus } from "../_shared/alarm.ts";
 import { downloadFile } from "../_shared/download.ts";
 import { errorResponse, HttpStatus, jsonResponse } from "../_shared/http.ts";
 import {
@@ -65,9 +67,14 @@ Deno.serve(async (req) => {
 
   const admin = createAdminClient();
   if (result.kind === "failed") {
-    return await failMusic(admin, result.taskId)
-      ? jsonResponse(HttpStatus.ok, { received: true })
-      : retryLaterResponse();
+    const outcome = await failMusic(admin, result.taskId);
+    if (!outcome.saved) {
+      return retryLaterResponse();
+    }
+    if (outcome.failed) {
+      EdgeRuntime.waitUntil(notifyFailure(admin, outcome.failed));
+    }
+    return jsonResponse(HttpStatus.ok, { received: true });
   }
 
   const lookup = await findMusic(admin, result.taskId);
@@ -98,7 +105,7 @@ async function completeMusic(
     musicPath = await saveMusicFile(admin, taskId, music.member_id, audioUrl);
   } catch (error) {
     console.error(`[suno-callback] failed albumId=${music.album_id}`, error);
-    await failMusic(admin, taskId);
+    await failMusicAndNotify(admin, taskId);
     return;
   }
 
@@ -117,7 +124,7 @@ async function completeMusic(
   );
   if (error) {
     console.error(`[suno-callback] failed albumId=${music.album_id}`, error);
-    await failMusic(admin, taskId);
+    await failMusicAndNotify(admin, taskId);
     return;
   }
   // 다른 콜백이 먼저 반영했거나 재생성으로 작업이 바뀐 경우
@@ -129,6 +136,11 @@ async function completeMusic(
     await removeMusicFiles(admin, [music.music_path]);
   }
   console.log(`[suno-callback] completed albumId=${music.album_id}`);
+  await notifyMusicStatus(
+    admin,
+    { albumId: music.album_id, memberId: music.member_id },
+    "completed",
+  );
 }
 
 // 생성된 음악을 회원 폴더에 작업 식별자 이름으로 저장하고 파일 경로 반환
@@ -163,21 +175,57 @@ async function saveMusicFile(
 
 // MARK: - Fail
 
+interface FailedMusicRow {
+  album_id: number;
+  member_id: string;
+  music_path: string | null;
+}
+
+// saved: 실패 반영 처리 성공 여부, failed: 실제로 실패로 바뀐 행 (이미 처리된 작업이면 null)
+interface FailOutcome {
+  saved: boolean;
+  failed: FailedMusicRow | null;
+}
+
 // 생성 중인 음악만 실패로 반영 (이미 완료된 음악은 유지)
 async function failMusic(
   admin: SupabaseClient,
   taskId: string,
-): Promise<boolean> {
-  const { error } = await admin
+): Promise<FailOutcome> {
+  const { data, error } = await admin
     .from("album_music")
     .update({ status: MusicStatus.failed })
     .eq("task_id", taskId)
-    .eq("status", MusicStatus.creating);
+    .eq("status", MusicStatus.creating)
+    .select("album_id,member_id,music_path")
+    .returns<FailedMusicRow[]>();
   if (error) {
     console.error("[suno-callback] failed to mark failure", error);
-    return false;
+    return { saved: false, failed: null };
   }
-  return true;
+  return { saved: true, failed: data[0] ?? null };
+}
+
+async function failMusicAndNotify(
+  admin: SupabaseClient,
+  taskId: string,
+): Promise<void> {
+  const { failed } = await failMusic(admin, taskId);
+  if (failed) {
+    await notifyFailure(admin, failed);
+  }
+}
+
+// 이전 음악 파일이 있으면 재생성 실패, 없으면 처음 생성 실패 알림
+async function notifyFailure(
+  admin: SupabaseClient,
+  music: FailedMusicRow,
+): Promise<void> {
+  await notifyMusicStatus(
+    admin,
+    { albumId: music.album_id, memberId: music.member_id },
+    music.music_path ? "regenerationFailed" : "failed",
+  );
 }
 
 // MARK: - Helpers

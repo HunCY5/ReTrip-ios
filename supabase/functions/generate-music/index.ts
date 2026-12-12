@@ -3,8 +3,10 @@
 // - 이후 백그라운드에서 커버 사진 분석(Gemini) -> Suno 생성 요청 -> 작업 식별자·가사·제목 저장
 // - 생성 중인 앨범에 다시 요청하면 거절해 Suno 요청이 중복되지 않게 함
 // - 백그라운드 처리 중 실패하면 음악 상태를 실패로 반영
+// - 처음 생성이면 생성 중 알림, 백그라운드 처리 실패 시 실패 알림 발송 (재생성 시작은 알림 없음)
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { notifyMusicStatus } from "../_shared/alarm.ts";
 import { analyzeCoverImage, type CoverImage } from "../_shared/gemini.ts";
 import { type Genre, hasLyrics, type VocalGender } from "../_shared/genre.ts";
 import { errorResponse, HttpStatus, jsonResponse } from "../_shared/http.ts";
@@ -118,7 +120,23 @@ Deno.serve(async (req) => {
   }
 
   EdgeRuntime.waitUntil(
-    generateMusic(admin, config, album, request.genre, request.vocalGender),
+    (async () => {
+      // 생성 중 알림이 실패 알림보다 먼저 저장되도록 순서대로 처리
+      if (started === "created") {
+        await notifyMusicStatus(
+          admin,
+          { albumId: album.id, memberId: album.member_id },
+          "creating",
+        );
+      }
+      await generateMusic(
+        admin,
+        config,
+        album,
+        request.genre,
+        request.vocalGender,
+      );
+    })(),
   );
   return jsonResponse(HttpStatus.accepted, { albumId: album.id });
 });
@@ -126,14 +144,14 @@ Deno.serve(async (req) => {
 // MARK: - Start
 
 // 음악 상태를 생성 중으로 저장
-// - 처음 생성이면 행 추가, 재생성이면 기존 행 갱신 (이전 음악 파일 경로는 완료 시 정리하도록 유지)
+// - 처음 생성이면 행 추가(created), 재생성이면 기존 행 갱신(regenerated) (이전 음악 파일 경로는 완료 시 정리하도록 유지)
 // - 이미 생성 중이면 conflict
 async function markMusicCreating(
   admin: SupabaseClient,
   album: AlbumRow,
   genre: Genre,
   vocalGender: VocalGender,
-): Promise<"started" | "conflict" | "error"> {
+): Promise<"created" | "regenerated" | "conflict" | "error"> {
   const values = {
     genre,
     with_lyrics: hasLyrics(genre),
@@ -164,7 +182,7 @@ async function markMusicCreating(
       console.error("[generate-music] music insert failed", error);
       return "error";
     }
-    return "started";
+    return "created";
   }
 
   // 생성 중이 아닌 행만 갱신해 동시 요청 중 하나만 시작되게 함
@@ -178,7 +196,7 @@ async function markMusicCreating(
     console.error("[generate-music] music update failed", error);
     return "error";
   }
-  return updated.length > 0 ? "started" : "conflict";
+  return updated.length > 0 ? "regenerated" : "conflict";
 }
 
 // MARK: - Background
@@ -225,7 +243,14 @@ async function generateMusic(
     await saveAnalyzedTitle(admin, album, analysis.title);
   } catch (error) {
     console.error(`[generate-music] failed albumId=${album.id}`, error);
-    await markMusicFailed(admin, album.id);
+    const failed = await markMusicFailed(admin, album.id);
+    if (failed) {
+      await notifyMusicStatus(
+        admin,
+        { albumId: album.id, memberId: failed.member_id },
+        failed.music_path ? "regenerationFailed" : "failed",
+      );
+    }
   }
 }
 
@@ -254,21 +279,30 @@ async function saveAnalyzedTitle(
   }
 }
 
-// 작업 식별자를 저장하기 전의 생성 중 음악만 실패로 반영
-// (콜백으로 이미 반영된 결과나 다른 요청의 생성 상태는 유지)
+interface FailedMusicRow {
+  member_id: string;
+  music_path: string | null;
+}
+
+// 작업 식별자를 저장하기 전의 생성 중 음악만 실패로 반영하고 바뀐 행 반환
+// (콜백으로 이미 반영된 결과나 다른 요청의 생성 상태는 유지, 바뀐 행이 없으면 null)
 async function markMusicFailed(
   admin: SupabaseClient,
   albumId: number,
-): Promise<void> {
-  const { error } = await admin
+): Promise<FailedMusicRow | null> {
+  const { data, error } = await admin
     .from("album_music")
     .update({ status: MusicStatus.failed })
     .eq("album_id", albumId)
     .eq("status", MusicStatus.creating)
-    .is("task_id", null);
+    .is("task_id", null)
+    .select("member_id,music_path")
+    .returns<FailedMusicRow[]>();
   if (error) {
     console.error("[generate-music] failed to mark failure", error);
+    return null;
   }
+  return data[0] ?? null;
 }
 
 async function downloadCover(

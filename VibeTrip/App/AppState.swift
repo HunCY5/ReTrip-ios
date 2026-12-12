@@ -17,6 +17,9 @@ enum NotificationNavigationAction: Equatable {
     // 앨범 생성 실패: MakeAlbumView
     case openMakeAlbum
 
+    // 음악 생성 실패 알림: 실패한 앨범 상태에 따라 앨범 만들기(자동 채우기) 또는 앨범 상세
+    case openFailedAlbum(albumId: String?)
+
     // 앨범 생성 중: MakeAlbumLoadingView
     case openAlbumCreationLoading(albumId: String?)
 
@@ -66,6 +69,9 @@ struct AppToastPayload: Equatable {
 
     // FCM COMPLETED 수신 시 설정 -> MainTabBarView에서 소비 후 nil 초기화
     @Published var fcmCompletedAlbumId: Int? = nil
+
+    // FCM 처음 생성 실패(FAILED, 재생성 실패 제외) 수신·탭 시 설정 -> MainTabBarView에서 소비 후 nil 초기화
+    @Published var fcmFailedAlbumId: Int? = nil
 
     // 딥링크 수신 시 열린 AlbumDetailView 커버 dismiss 요청 신호
     // MainTabBarView(송신) -> MainPageView/MainTabBarView(수신), 처리 후 false로 초기화
