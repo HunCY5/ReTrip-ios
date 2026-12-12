@@ -5,6 +5,7 @@
 //  Created by CHOI on 4/1/26.
 //
 
+import Combine
 import XCTest
 import UserNotifications
 @testable import VibeTrip
@@ -774,5 +775,23 @@ final class MainPageViewModelTests: XCTestCase {
         sut.handleMusicGenerationFailedPush(albumId: 10)
 
         XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+    }
+
+    // 같은 실패 푸시를 배너 표시·탭으로 두 번 처리 -> 실패 신호(실패 팝업) 1회만 전달
+    func test_failedPush_receivedTwice_sendsFailureSignalOnce() async {
+        let stub = PollingStubAlbumService(albums: [])
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .authorized },
+                                analytics: MockAnalyticsService())
+        var receivedFailedIds: [Int?] = []
+        let cancellable = sut.$lastFailedAlbumId
+            .dropFirst()
+            .sink { receivedFailedIds.append($0) }
+
+        sut.handleMusicGenerationFailedPush(albumId: 10)
+        sut.handleMusicGenerationFailedPush(albumId: 10)
+
+        XCTAssertEqual(receivedFailedIds, [10])
+        cancellable.cancel()
     }
 }
