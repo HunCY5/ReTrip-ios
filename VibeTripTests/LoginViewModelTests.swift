@@ -19,6 +19,11 @@ final class MockKakaoAuthService: KakaoAuthServiceProtocol {
         receivedNonce = nonce
         return try result.get()
     }
+
+    private(set) var unlinkCount = 0
+    func unlink() async {
+        unlinkCount += 1
+    }
 }
 
 final class MockAppleAuthService: AppleAuthServiceProtocol {
