@@ -101,7 +101,7 @@ struct MyPageView: View {
             if viewModel.isWithdrawalAlertPresented {
                 ExitPopupView(
                     title: "리트립을 떠나시겠어요?",
-                    message: "7일 이내 다시 로그인하지 않으면.\n모든 여행 기록이 영구 삭제됩니다.",
+                    message: "탈퇴하면 모든 여행 기록이\n바로 삭제되며 복구할 수 없어요.",
                     onCancel: {
                         viewModel.isWithdrawalAlertPresented = false
                     },
