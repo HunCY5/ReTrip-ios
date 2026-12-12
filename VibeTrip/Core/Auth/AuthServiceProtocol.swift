@@ -18,6 +18,9 @@ protocol KakaoAuthServiceProtocol {
     /// nonce: 해시된 nonce -> 발급되는 idToken에 포함
     /// 사용자 취소 시: LoginError.cancelled throw
     func login(nonce: String) async throws -> (idToken: String, accessToken: String)
+
+    /// 탈퇴 후 카카오 계정과 앱 연결 끊기 (실패해도 탈퇴 결과에 영향 없음)
+    func unlink() async
 }
 
 // 애플 로그인 인터페이스
@@ -26,6 +29,10 @@ protocol AppleAuthServiceProtocol {
     /// nonce: 해시된 nonce -> 발급되는 identityToken에 포함
     /// 사용자 취소 시: LoginError.cancelled throw
     func login(nonce: String) async throws -> (identityToken: String, fullName: String?)
+
+    /// 탈퇴 전 재인증: Apple 토큰 해지에 쓸 authorizationCode 반환
+    /// 사용자 취소 시: LoginError.cancelled throw
+    func requestAuthorizationCode() async throws -> String
 }
 
 // MARK: - 세션 인증 프로토콜
@@ -48,6 +55,12 @@ protocol SessionAuthServiceProtocol {
 
     /// FCM 토큰 변경 시 현재 기기의 푸시 수신 토큰 갱신 (로그인 상태일 때만)
     func updateDeviceToken(deviceId: String, fcmToken: String) async
+
+    /// 현재 로그인한 소셜 제공자 (로그인 상태가 아니면 nil)
+    var currentProvider: LoginProvider? { get }
+
+    /// 탈퇴 후: 서버 요청 없이 기기에 저장된 세션만 제거 (세션 종료 이벤트로 로그인 화면 복귀)
+    func clearLocalSession() async
 }
 
 // 세션 발급에 필요한 소셜 로그인 결과

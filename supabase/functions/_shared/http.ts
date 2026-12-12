@@ -9,6 +9,7 @@ export const HttpStatus = {
   methodNotAllowed: 405,
   conflict: 409,
   internalServerError: 500,
+  badGateway: 502,
 } as const;
 
 export function jsonResponse(status: number, body: unknown): Response {

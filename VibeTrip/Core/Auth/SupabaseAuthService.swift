@@ -30,6 +30,8 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
     // ID 토큰으로 세션을 발급하는 Auth API 경로
     private static let idTokenGrantPath = "/auth/v1/token?grant_type=id_token"
     private static let successStatusCodes = 200..<300
+    // 가입한 소셜 제공자가 저장되는 사용자 메타데이터 키
+    private static let providerMetadataKey = "provider"
 
     // MARK: - Dependencies
 
@@ -174,6 +176,18 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
     func updateDeviceToken(deviceId: String, fcmToken: String) async {
         guard let memberId = client.auth.currentSession?.user.id else { return }
         await registerDevice(memberId: memberId, deviceId: deviceId, fcmToken: fcmToken)
+    }
+
+    var currentProvider: LoginProvider? {
+        guard case let .string(provider) = client.auth.currentSession?.user.appMetadata[Self.providerMetadataKey] else {
+            return nil
+        }
+        return LoginProvider(rawValue: provider)
+    }
+
+    // 서버 계정이 이미 삭제되어 서버 로그아웃 요청 없이 기기 세션만 제거
+    func clearLocalSession() async {
+        try? await client.auth.signOut(scope: .local)
     }
 
     // 푸시 수신 기기 등록 (같은 기기는 FCM 토큰만 갱신)

@@ -17,21 +17,24 @@ final class UserService: UserServiceProtocol {
         static let profileFunction = "get_my_profile"
         // 이름 미제공 회원(애플 재로그인 등)의 닉네임 표시값
         static let emptyNicknamePlaceholder = "-"
+        // 회원 탈퇴 Edge Function
+        static let withdrawFunction = "withdraw-member"
     }
 
     // MARK: - Dependencies
 
-    private let apiClient: APIClientProtocol
     private let supabase: SupabaseClient
+    // Apple 토큰 해지 시 인증 코드를 발급받은 앱 번들 ID
+    private let bundleIdentifier: String?
 
     // MARK: - Init
 
     init(
-        apiClient: APIClientProtocol = APIClient.shared,
-        supabase: SupabaseClient = SupabaseClientProvider.shared
+        supabase: SupabaseClient = SupabaseClientProvider.shared,
+        bundleIdentifier: String? = Bundle.main.bundleIdentifier
     ) {
-        self.apiClient = apiClient
         self.supabase = supabase
+        self.bundleIdentifier = bundleIdentifier
     }
 
     // MARK: - UserServiceProtocol
@@ -53,10 +56,31 @@ final class UserService: UserServiceProtocol {
         )
     }
 
-    func deleteAccount() async throws {
-        let endpoint = APIEndpoint(path: "/api/v1/members/me/withdraw", method: .delete)
-        try await apiClient.perform(endpoint)
+    // 탈퇴 함수 호출: 저장 파일·회원 데이터·인증 계정 삭제
+    // - Apple 로그인 회원은 재인증으로 받은 인증 코드와 번들 ID를 함께 보내 Apple 토큰 해지
+    func deleteAccount(appleAuthorizationCode: String?) async throws {
+        guard let appleAuthorizationCode else {
+            try await supabase.functions.invoke(Constants.withdrawFunction)
+            return
+        }
+        try await supabase.functions.invoke(
+            Constants.withdrawFunction,
+            options: FunctionInvokeOptions(
+                body: WithdrawRequest(
+                    authorizationCode: appleAuthorizationCode,
+                    clientId: bundleIdentifier ?? ""
+                )
+            )
+        )
     }
+}
+
+// MARK: - Request
+
+// 탈퇴 함수 요청 본문 (Apple 로그인 회원)
+private struct WithdrawRequest: Encodable {
+    let authorizationCode: String
+    let clientId: String
 }
 
 // MARK: - Response

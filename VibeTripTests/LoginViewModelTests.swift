@@ -19,6 +19,11 @@ final class MockKakaoAuthService: KakaoAuthServiceProtocol {
         receivedNonce = nonce
         return try result.get()
     }
+
+    private(set) var unlinkCount = 0
+    func unlink() async {
+        unlinkCount += 1
+    }
 }
 
 final class MockAppleAuthService: AppleAuthServiceProtocol {
@@ -27,6 +32,13 @@ final class MockAppleAuthService: AppleAuthServiceProtocol {
     func login(nonce: String) async throws -> (identityToken: String, fullName: String?) {
         receivedNonce = nonce
         return try result.get()
+    }
+
+    var authorizationCodeResult: Result<String, Error> = .success("mock-apple-authorization-code")
+    private(set) var authorizationCodeRequestCount = 0
+    func requestAuthorizationCode() async throws -> String {
+        authorizationCodeRequestCount += 1
+        return try authorizationCodeResult.get()
     }
 }
 
