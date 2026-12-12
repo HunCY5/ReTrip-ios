@@ -124,7 +124,7 @@ import FirebaseMessaging
             defer { isLoading = false }
             do {
                 // 서버 탈퇴 후 로컬 인증 정보 정리
-                try await userService.deleteAccount()
+                try await userService.deleteAccount(appleAuthorizationCode: nil)
                 try? keychainService.clear()
                 appState.showToast(message: "탈퇴가 완료되었어요", systemImageName: "checkmark.circle")
                 appState.isLoggedIn = false
