@@ -9,6 +9,7 @@
 // ASAuthorizationController를 직접 생성해 코드로 Apple 로그인 UI 트리거
 // 로그인 성공 시: (identityToken, fullName) 반환
 // 사용자 취소 시: LoginError.cancelled throw
+// 탈퇴 재인증 시: Apple 토큰 해지용 authorizationCode 반환
 
 import Foundation
 import AuthenticationServices
@@ -17,6 +18,8 @@ import UIKit
 final class AppleAuthService: NSObject, AppleAuthServiceProtocol {
 
     private var continuation: CheckedContinuation<(identityToken: String, fullName: String?), Error>?
+    // 탈퇴 재인증 결과 대기 (로그인과 별도)
+    private var authorizationCodeContinuation: CheckedContinuation<String, Error>?
     // ASAuthorizationController를 강한 참조로 유지 (auth 완료 전 해제 방지)
     private var controller: ASAuthorizationController?
 
@@ -29,12 +32,24 @@ final class AppleAuthService: NSObject, AppleAuthServiceProtocol {
             request.requestedScopes = [.fullName, .email]
             request.nonce = nonce
 
-            let controller = ASAuthorizationController(authorizationRequests: [request])
-            controller.delegate = self
-            controller.presentationContextProvider = self
-            self.controller = controller
-            controller.performRequests()
+            perform(request)
         }
+    }
+
+    // 탈퇴 전 재인증: 이름·이메일 없이 인증 코드만 요청
+    func requestAuthorizationCode() async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            self.authorizationCodeContinuation = continuation
+            perform(ASAuthorizationAppleIDProvider().createRequest())
+        }
+    }
+
+    private func perform(_ request: ASAuthorizationAppleIDRequest) {
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.controller = controller
+        controller.performRequests()
     }
 }
 
@@ -45,6 +60,21 @@ extension AppleAuthService: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController,
                                  didCompleteWithAuthorization authorization: ASAuthorization) {
         defer { self.controller = nil }
+
+        // 탈퇴 재인증: 인증 코드 반환
+        if let authorizationCodeContinuation {
+            self.authorizationCodeContinuation = nil
+            guard
+                let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                let codeData = credential.authorizationCode,
+                let authorizationCode = String(data: codeData, encoding: .utf8)
+            else {
+                authorizationCodeContinuation.resume(throwing: LoginError.providerError)
+                return
+            }
+            authorizationCodeContinuation.resume(returning: authorizationCode)
+            return
+        }
 
         guard
             let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
@@ -68,12 +98,16 @@ extension AppleAuthService: ASAuthorizationControllerDelegate {
                                  didCompleteWithError error: Error) {
         defer { self.controller = nil }
 
+        let loginError: LoginError
         if let authError = error as? ASAuthorizationError, authError.code == .canceled {
-            continuation?.resume(throwing: LoginError.cancelled)
+            loginError = .cancelled
         } else {
-            continuation?.resume(throwing: LoginError.providerError)
+            loginError = .providerError
         }
+        continuation?.resume(throwing: loginError)
         continuation = nil
+        authorizationCodeContinuation?.resume(throwing: loginError)
+        authorizationCodeContinuation = nil
     }
 }
 

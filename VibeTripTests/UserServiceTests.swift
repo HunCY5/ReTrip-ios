@@ -10,19 +10,22 @@ import XCTest
 
 final class UserServiceTests: XCTestCase {
 
-    private var mockAPIClient: MockAPIClient!
+    private enum Fixture {
+        static let bundleIdentifier = "com.swyp.VibeTrip.test"
+        static let withdrawPath = "/functions/v1/withdraw-member"
+        static let withdrawSuccessJSON = #"{"deleted":true}"#
+    }
+
     private var sut: UserService!
 
     override func setUp() {
         super.setUp()
         SupabaseStubURLProtocol.reset()
-        mockAPIClient = MockAPIClient()
-        sut = UserService(apiClient: mockAPIClient, supabase: SupabaseTestClient.make())
+        sut = UserService(supabase: SupabaseTestClient.make(), bundleIdentifier: Fixture.bundleIdentifier)
     }
 
     override func tearDown() {
         SupabaseStubURLProtocol.reset()
-        mockAPIClient = nil
         sut = nil
         super.tearDown()
     }
@@ -111,37 +114,51 @@ final class UserServiceTests: XCTestCase {
 
     // MARK: - deleteAccount
 
-    // 정상 응답 시 에러 없이 완료
-    func test_deleteAccount_success() async {
-        do {
-            try await sut.deleteAccount()
-        } catch {
-            XCTFail("에러가 발생하면 안 됩니다: \(error)")
-        }
+    // 카카오 회원: 본문 없이 탈퇴 함수를 POST로 호출
+    func test_deleteAccount_withoutAppleCode_callsWithdrawFunctionWithoutBody() async throws {
+        SupabaseStubURLProtocol.handler = { SupabaseTestClient.jsonResponse(Fixture.withdrawSuccessJSON, for: $0) }
+
+        try await sut.deleteAccount(appleAuthorizationCode: nil)
+
+        let request = try XCTUnwrap(SupabaseStubURLProtocol.capturedRequests.last)
+        XCTAssertEqual(SupabaseStubURLProtocol.capturedRequests.count, 1)
+        XCTAssertEqual(request.url?.path, Fixture.withdrawPath)
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertTrue(SupabaseStub.body(of: request)?.isEmpty ?? true)
     }
 
-    // 네트워크 에러 시 throw 확인
-    func test_deleteAccount_networkError() async {
-        mockAPIClient.performResult = .failure(APIClientError.networkError(URLError(.notConnectedToInternet)))
+    // Apple 회원: 인증 코드와 앱 번들 ID를 함께 전달
+    func test_deleteAccount_withAppleCode_sendsAuthorizationCodeAndBundleId() async throws {
+        SupabaseStubURLProtocol.handler = { SupabaseTestClient.jsonResponse(Fixture.withdrawSuccessJSON, for: $0) }
+
+        try await sut.deleteAccount(appleAuthorizationCode: "apple-code")
+
+        let request = try XCTUnwrap(SupabaseStubURLProtocol.capturedRequests.last)
+        XCTAssertEqual(request.url?.path, Fixture.withdrawPath)
+        let body = try SupabaseStub.jsonBody(of: request)
+        XCTAssertEqual(body["authorizationCode"] as? String, "apple-code")
+        XCTAssertEqual(body["clientId"] as? String, Fixture.bundleIdentifier)
+    }
+
+    // 탈퇴 함수 실패 응답(Apple 해지 실패 등) 시 throw
+    func test_deleteAccount_serverError_throws() async {
+        SupabaseStubURLProtocol.handler = {
+            SupabaseStub.response(#"{"error":"Apple revoke failed"}"#, statusCode: 502, for: $0)
+        }
 
         do {
-            try await sut.deleteAccount()
+            try await sut.deleteAccount(appleAuthorizationCode: "apple-code")
             XCTFail("에러가 발생해야 합니다")
-        } catch let error as APIClientError {
-            guard case .networkError = error else {
-                XCTFail("networkError여야 합니다")
-                return
-            }
-        } catch {
-            XCTFail("예상치 못한 에러: \(error)")
-        }
+        } catch {}
     }
 
-    // 올바른 엔드포인트(path, method) 호출 확인
-    func test_deleteAccount_callsCorrectEndpoint() async throws {
-        try await sut.deleteAccount()
+    // 네트워크 에러 시 throw
+    func test_deleteAccount_networkError_throws() async {
+        SupabaseStubURLProtocol.handler = { _ in throw URLError(.notConnectedToInternet) }
 
-        XCTAssertEqual(mockAPIClient.capturedEndpoints.last?.path, "/api/v1/members/me/withdraw")
-        XCTAssertEqual(mockAPIClient.capturedEndpoints.last?.method, .delete)
+        do {
+            try await sut.deleteAccount(appleAuthorizationCode: nil)
+            XCTFail("에러가 발생해야 합니다")
+        } catch {}
     }
 }

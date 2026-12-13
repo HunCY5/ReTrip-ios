@@ -35,6 +35,21 @@ final class KakaoAuthService: KakaoAuthServiceProtocol {
         }
     }
     
+    // 탈퇴 후 카카오 계정과 앱 연결 끊기
+    // - 카카오 토큰이 만료·삭제된 경우 등 실패는 무시 (서비스 탈퇴는 이미 완료)
+    func unlink() async {
+        await withCheckedContinuation { continuation in
+            UserApi.shared.unlink { error in
+                #if DEBUG
+                if let error {
+                    print("카카오 연결 끊기 실패: \(error)")
+                }
+                #endif
+                continuation.resume()
+            }
+        }
+    }
+
     // MARK: - 콜백 결과 변환 함수
     
     private func handle(oauthToken: OAuthToken?, error: Error?) -> Result<(idToken: String, accessToken: String), Error> {

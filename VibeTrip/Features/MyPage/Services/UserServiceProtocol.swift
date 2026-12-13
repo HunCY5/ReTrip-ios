@@ -10,7 +10,8 @@ import Foundation
 // 사용자 서비스 프로토콜
 protocol UserServiceProtocol {
     func fetchProfile() async throws -> UserProfile
-    func deleteAccount() async throws
+    /// 회원 탈퇴: Apple 로그인 회원은 재인증으로 받은 인증 코드 전달 (그 외 nil)
+    func deleteAccount(appleAuthorizationCode: String?) async throws
 }
 
 #if DEBUG
@@ -24,7 +25,11 @@ final class MockUserService: UserServiceProtocol {
         return UserProfile.mock
     }
 
-    func deleteAccount() async throws {
+    // 탈퇴 요청에 전달된 Apple 인증 코드 (호출 검증용)
+    private(set) var deletedAccountAppleCodes: [String?] = []
+
+    func deleteAccount(appleAuthorizationCode: String?) async throws {
+        deletedAccountAppleCodes.append(appleAuthorizationCode)
         if let error = stubbedError { throw error }
     }
 }

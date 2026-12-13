@@ -53,5 +53,15 @@ final class MockSessionAuthService: SessionAuthServiceProtocol {
     func updateDeviceToken(deviceId: String, fcmToken: String) async {
         updatedDeviceToken = (deviceId, fcmToken)
     }
+
+    // 현재 로그인 제공자 시뮬레이션
+    var currentProvider: LoginProvider? = nil
+
+    // 기기 세션 제거 호출 검증용
+    private(set) var clearLocalSessionCount = 0
+
+    func clearLocalSession() async {
+        clearLocalSessionCount += 1
+    }
 }
 #endif
