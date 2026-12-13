@@ -56,7 +56,7 @@
 ### 🏗️ 시스템 아키텍처
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/660b8283-fb9e-406d-9de2-35b5d29d2a58" width="100%" alt="리트립 시스템 아키텍처"/>
+  <img src="https://github.com/user-attachments/assets/62cd81fc-8ea8-4232-ba13-ea60401110fc" width="100%" alt="리트립 시스템 아키텍처"/>
 </p>
 
 > 서버 레포 - [vibe-trip-server](https://github.com/Vibe-Trip/vibe-trip-server)
