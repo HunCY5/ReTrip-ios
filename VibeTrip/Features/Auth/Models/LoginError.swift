@@ -20,9 +20,6 @@ enum LoginError: Error {
     /// 백엔드 응답 지연
     case timeout
 
-    /// 백엔드 에러코드 기반 오류
-    case backendError(BackendErrorCode)
-
     /// 사용자가 시스템 팝업에서 직접 취소
     case cancelled
 }
@@ -49,8 +46,6 @@ extension LoginError {
             return .toast(message: "네트워크 연결이 원활하지 않습니다.")
         case .timeout:
             return .retryPopup(message: "지금은 로그인이 원활하지 않습니다.\n연결 상태를 확인하고 다시 시도해 주세요.")
-        case .backendError(let code):
-            return code.loginErrorState
         case .cancelled:
             return nil
         }
