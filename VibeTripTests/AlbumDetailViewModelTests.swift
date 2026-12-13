@@ -281,7 +281,7 @@ final class AlbumDetailViewModelTests: XCTestCase {
     // 실패 시 deleteAlbumToastMessage 설정 -> 토스트 표시 트리거
     func test_confirmDeleteAlbum_failure_setsToastMessage() async {
         makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
-        stub.deleteResult = .failure(APIClientError.serverError(.e400))
+        stub.deleteResult = .failure(TestError.stubbed)
 
         await sut.confirmDeleteAlbum()
 
@@ -291,7 +291,7 @@ final class AlbumDetailViewModelTests: XCTestCase {
     // 실패 시 didDeleteAlbum = false -> 화면 닫기 미트리거
     func test_confirmDeleteAlbum_failure_doesNotSetDidDeleteAlbum() async {
         makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
-        stub.deleteResult = .failure(APIClientError.serverError(.e400))
+        stub.deleteResult = .failure(TestError.stubbed)
 
         await sut.confirmDeleteAlbum()
 
@@ -301,7 +301,7 @@ final class AlbumDetailViewModelTests: XCTestCase {
     // 실패 후 isDeleting = false -> 로딩 상태 해제
     func test_confirmDeleteAlbum_failure_resetsIsDeleting() async {
         makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
-        stub.deleteResult = .failure(APIClientError.networkError(URLError(.notConnectedToInternet)))
+        stub.deleteResult = .failure(URLError(.notConnectedToInternet))
 
         await sut.confirmDeleteAlbum()
 
@@ -313,7 +313,7 @@ final class AlbumDetailViewModelTests: XCTestCase {
     // 호출 시 deleteAlbumToastMessage = nil -> 토스트 닫힘 상태로 리셋
     func test_consumeDeleteAlbumToast_clearsToastMessage() async {
         makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
-        stub.deleteResult = .failure(APIClientError.serverError(.e400))
+        stub.deleteResult = .failure(TestError.stubbed)
         await sut.confirmDeleteAlbum()
 
         sut.consumeDeleteAlbumToast()
@@ -394,7 +394,7 @@ final class AlbumDetailViewModelTests: XCTestCase {
     // 실패 시 deleteLogToastMessage 설정 -> 토스트 표시 트리거
     func test_confirmDeleteLog_failure_setsToastMessage() async {
         makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
-        stub.deleteLogResult = .failure(APIClientError.serverError(.e400))
+        stub.deleteLogResult = .failure(TestError.stubbed)
         sut.requestDeleteLog(id: 7)
 
         await sut.confirmDeleteLog()
@@ -405,7 +405,7 @@ final class AlbumDetailViewModelTests: XCTestCase {
     // 실패 후 isDeletingLog = false -> 로딩 상태 해제
     func test_confirmDeleteLog_failure_resetsIsDeletingLog() async {
         makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
-        stub.deleteLogResult = .failure(APIClientError.networkError(URLError(.notConnectedToInternet)))
+        stub.deleteLogResult = .failure(URLError(.notConnectedToInternet))
         sut.requestDeleteLog(id: 7)
 
         await sut.confirmDeleteLog()
@@ -418,7 +418,7 @@ final class AlbumDetailViewModelTests: XCTestCase {
     // 호출 시 deleteLogToastMessage = nil -> 토스트 닫힘 상태로 리셋
     func test_consumeDeleteLogToast_clearsToastMessage() async {
         makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
-        stub.deleteLogResult = .failure(APIClientError.serverError(.e400))
+        stub.deleteLogResult = .failure(TestError.stubbed)
         sut.requestDeleteLog(id: 7)
         await sut.confirmDeleteLog()
 

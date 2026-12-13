@@ -281,7 +281,7 @@ final class EditAlbumViewModelTests: XCTestCase {
 
     // 유효한 입력 + 서버 에러 -> toastMessage 설정
     func test_submitEdit_serviceError_setsToastMessage() async {
-        let stub = StubAlbumService(updateResult: .failure(APIClientError.serverError(.e400)))
+        let stub = StubAlbumService(updateResult: .failure(TestError.stubbed))
         let sut = makeSUT(stub: stub)
         setupValidInput(sut)
         await sut.submitEdit()
@@ -292,7 +292,7 @@ final class EditAlbumViewModelTests: XCTestCase {
     // 유효한 입력 + 네트워크 에러 -> toastMessage 설정
     func test_submitEdit_networkError_setsToastMessage() async {
         let urlError = URLError(.notConnectedToInternet)
-        let stub = StubAlbumService(updateResult: .failure(APIClientError.networkError(urlError)))
+        let stub = StubAlbumService(updateResult: .failure(urlError))
         let sut = makeSUT(stub: stub)
         setupValidInput(sut)
         await sut.submitEdit()
@@ -332,7 +332,7 @@ final class EditAlbumViewModelTests: XCTestCase {
     // 수정 실패 시 album_edit_complete가 기록되지 않음
     func test_submitEdit_serviceError_doesNotLogEditComplete() async {
         let analytics = MockAnalyticsService()
-        let stub = StubAlbumService(updateResult: .failure(APIClientError.serverError(.e400)))
+        let stub = StubAlbumService(updateResult: .failure(TestError.stubbed))
         let sut = makeSUT(stub: stub, analytics: analytics)
         setupValidInput(sut)
         await sut.submitEdit()
