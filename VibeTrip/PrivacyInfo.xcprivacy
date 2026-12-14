@@ -29,7 +29,7 @@
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 
-		<!-- 1. 사용자 이름 (Apple 로그인 시 수집) -->
+		<!-- 1. 사용자 이름 (카카오 닉네임 또는 Apple 이름, 소셜 로그인 시 수집) -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeName</string>
@@ -43,7 +43,7 @@
 			</array>
 		</dict>
 
-		<!-- 2. 사용자 ID (JWT 토큰 기반 계정 식별자) -->
+		<!-- 2. 사용자 ID (Supabase 계정 식별자) -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeUserID</string>
@@ -57,7 +57,7 @@
 			</array>
 		</dict>
 
-		<!-- 3. 기기 ID (identifierForVendor, 로그인 시 서버 전송 + Google Analytics 익명 식별자) -->
+		<!-- 3. 기기 ID (identifierForVendor, 푸시 알림 기기 등록 + Google Analytics 익명 식별자) -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeDeviceID</string>
@@ -86,7 +86,7 @@
 			</array>
 		</dict>
 
-		<!-- 5. 기타 사용자 콘텐츠 (로그 텍스트, 신고 텍스트) -->
+		<!-- 5. 기타 사용자 콘텐츠 (로그 텍스트, 앨범 생성 입력값) -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
@@ -153,6 +153,20 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+
+		<!-- 10. 이메일 주소 (소셜 로그인 시 수집, 회원 정보에 저장) -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeEmailAddress</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
 
