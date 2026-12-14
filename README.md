@@ -28,11 +28,11 @@
 - **앨범 생성** - 사진·여행지·장르를 고르면 분위기에 맞는 음악이 생성되어 앨범으로 저장됩니다.
   > `FCM` 푸시 · `폴링` 하이브리드 - 알림 권한 상태에 따라 완료 감지 경로 분기
 - **여행 기록** - 앨범 안에 사진과 글로 기록을 남기고 수정·삭제할 수 있습니다.
-  > `multipart` 업로드 · `cursor` 페이지네이션으로 목록 이어받기
+  > `Supabase Storage` 업로드 · DB 함수로 기록과 사진을 한 번에 반영 · `cursor` 페이지네이션으로 목록 이어받기
 - **음악 재생** - 앨범 내에서 끊기지 않고 재생되며, 생성된 음악은 다운로드 받을 수 있습니다.
   > `AVFoundation` 전역 재생 서비스 · 재생 전용 오디오 세션
 - **소셜 로그인** - 카카오·Apple 계정으로 별도 가입 절차 없이 시작합니다.
-  > `JWT`를 `Keychain`에 저장 · 갱신 실패를 만료와 일시 오류로 분기
+  > `Supabase Auth` ID 토큰 로그인 · 세션 보관과 자동 갱신은 SDK가 담당
 
 ---
 
@@ -59,7 +59,7 @@
   <img src="https://github.com/user-attachments/assets/62cd81fc-8ea8-4232-ba13-ea60401110fc" width="100%" alt="리트립 시스템 아키텍처"/>
 </p>
 
-> 서버 레포 - [vibe-trip-server](https://github.com/Vibe-Trip/vibe-trip-server)
+> 백엔드 - `Supabase` (Auth · Postgres(RLS) · Storage · Edge Functions) + `FCM`
 
 ---
 
@@ -70,10 +70,11 @@
 | **Language** | Swift 5 |
 | **UI Framework** | SwiftUI (UIViewRepresentable 혼용) |
 | **Architecture** | Feature-first MVVM |
-| **Concurrency** | Swift Concurrency (async/await, Actor), Combine |
+| **Concurrency** | Swift Concurrency (async/await), Combine |
 | **Media** | AVFoundation, PhotosUI |
 | **Push & Analytics** | Firebase Cloud Messaging, UserNotifications, Firebase Analytics |
-| **Auth** | Kakao SDK, Sign in with Apple, JWT, Keychain |
+| **Auth** | Kakao SDK, Sign in with Apple, Supabase Auth |
+| **Backend** | Supabase (Postgres · RLS, Storage, Edge Functions(Deno · TypeScript), pg_cron) |
 | **Test** | XCTest |
 | **Project & Dependency** | Swift Package Manager, xcconfig (Debug / Release) |
 | **CI/CD** | Xcode Cloud |
@@ -89,12 +90,13 @@ vibe-trip-ios/                     # 레포 루트
 ├── VibeTrip.xctestplan            # 테스트 플랜
 ├── Config/                        # 빌드 설정(Debug / Release.xcconfig) · Firebase 설정(Debug / Release)
 ├── ci_scripts/                    # Xcode Cloud post-clone 스크립트
-├── .github/                       # 이슈 · PR 템플릿 · Release Drafter 워크플로
+├── .github/                       # 이슈 · PR 템플릿 · Release Drafter · PR 리뷰 자동화 워크플로
+├── supabase/                      # DB 마이그레이션 · Edge Functions(음악 생성 · Suno 콜백 · 회원 탈퇴) · 함수 단위 테스트
 ├── VibeTripTests/                 # 단위 테스트 · Mock 객체
 │
 └── VibeTrip/                      # 앱 타겟
     ├── App/                       # 앱 진입점 · 전역 상태 · 스플래시 / 탭바
-    ├── Core/                      # 전역 인프라 - 네트워크 / Keychain / 인증(Apple·Kakao) / 분석 / 음악 재생 / 환경값(AppConfig)
+    ├── Core/                      # 전역 인프라 - Supabase 클라이언트 / 인증(Apple·Kakao·Supabase 세션) / 분석 / 음악 재생 / 환경값(AppConfig)
     ├── Features/                  # 기능 모듈 - 앨범 / 로그인 / 마이페이지 / 알림 (Model · ViewModel · View · Service)
     ├── Shared/                    # 공용 UI - 커스텀 NavigationBar · Overlay · Modifier · UIViewRepresentable 래퍼 · 폰트 확장
     ├── Resources/                 # 폰트 파일(Pretendard) · 앨범 생성 영상

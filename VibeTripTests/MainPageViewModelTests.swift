@@ -167,7 +167,7 @@ final class MainPageViewModelTests: XCTestCase {
     // 에러 응답 -> errorMessage 설정됨, albums 비어있음
     func test_loadAlbums_error_setsErrorMessage() async {
         let stub = StubAlbumService(results: [
-            .failure(APIClientError.serverError(.e400))
+            .failure(TestError.stubbed)
         ])
         makeSUT(stub: stub)
 

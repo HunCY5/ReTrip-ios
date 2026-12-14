@@ -111,7 +111,7 @@ final class AlbumLogViewModelTests: XCTestCase {
 
     // 저장 실패 -> isSaved == false 유지
     func test_saveLog_failure_isSavedRemainingFalse() async {
-        stub.saveResult = .failure(APIClientError.serverError(.e400))
+        stub.saveResult = .failure(TestError.stubbed)
         sut.logText = "여행 기록"
 
         await sut.saveLog()
@@ -121,7 +121,7 @@ final class AlbumLogViewModelTests: XCTestCase {
 
     // 저장 실패 -> 에러 토스트 메시지 설정
     func test_saveLog_failure_showsToastMessage() async {
-        stub.saveResult = .failure(APIClientError.serverError(.e400))
+        stub.saveResult = .failure(TestError.stubbed)
         sut.logText = "여행 기록"
 
         await sut.saveLog()
@@ -218,7 +218,7 @@ final class AlbumLogViewModelEditTests: XCTestCase {
 
     // 수정 저장 실패 -> 에러 토스트 메시지 설정
     func test_saveLog_editMode_failure_showsToastMessage() async {
-        stub.updateResult = .failure(APIClientError.serverError(.e400))
+        stub.updateResult = .failure(TestError.stubbed)
         sut.logText = "수정된 텍스트"
 
         await sut.saveLog()
@@ -329,7 +329,7 @@ final class AlbumLogViewModelEditTests: XCTestCase {
     func test_saveLog_createModeFailure_doesNotLog() async {
         let analytics = MockAnalyticsService()
         let stub = StubAlbumLogService()
-        stub.saveResult = .failure(APIClientError.serverError(.e400))
+        stub.saveResult = .failure(TestError.stubbed)
         let sut = AlbumLogViewModel(albumId: "1", mode: .create, service: stub, analytics: analytics)
         sut.logText = "텍스트"
 

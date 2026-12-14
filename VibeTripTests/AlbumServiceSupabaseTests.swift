@@ -45,7 +45,7 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         super.setUp()
         SupabaseStubURLProtocol.reset()
         client = SupabaseTestClient.make()
-        sut = AlbumService(apiClient: MockAPIClient(), supabase: client)
+        sut = AlbumService(supabase: client)
     }
 
     override func tearDown() {

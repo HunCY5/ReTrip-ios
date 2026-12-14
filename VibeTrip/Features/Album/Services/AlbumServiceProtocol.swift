@@ -97,17 +97,12 @@ final class AlbumService: AlbumServiceProtocol {
 
     // MARK: - Dependencies
 
-    private let apiClient: APIClientProtocol
     private let supabase: SupabaseClient
     private let storage: AlbumStorage
 
     // MARK: - Init
 
-    init(
-        apiClient: APIClientProtocol = APIClient.shared,
-        supabase: SupabaseClient = SupabaseClientProvider.shared
-    ) {
-        self.apiClient = apiClient
+    init(supabase: SupabaseClient = SupabaseClientProvider.shared) {
         self.supabase = supabase
         self.storage = AlbumStorage(client: supabase)
     }

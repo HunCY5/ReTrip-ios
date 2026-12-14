@@ -32,7 +32,6 @@ import FirebaseMessaging
     // MARK: - Private
 
     private let userService: UserServiceProtocol
-    private let keychainService: KeychainServiceProtocol
     private let sessionAuthService: SessionAuthServiceProtocol
     // 탈퇴 시 Apple 재인증·카카오 연결 끊기
     private let appleAuthService: AppleAuthServiceProtocol
@@ -48,13 +47,11 @@ import FirebaseMessaging
     // nonisolated: SwiftUI @StateObject가 nonisolated context에서 생성 가능하도록
     nonisolated init(
         userService: UserServiceProtocol = UserService(),
-        keychainService: KeychainServiceProtocol = KeychainService(),
         sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService(),
         appleAuthService: AppleAuthServiceProtocol = AppleAuthService(),
         kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService()
     ) {
         self.userService = userService
-        self.keychainService = keychainService
         self.sessionAuthService = sessionAuthService
         self.appleAuthService = appleAuthService
         self.kakaoAuthService = kakaoAuthService
@@ -118,8 +115,7 @@ import FirebaseMessaging
             // Supabase 세션 종료(기기 푸시 등록 해제 포함)
             let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? ""
             await sessionAuthService.signOut(deviceId: deviceId)
-            // 로컬 인증 정보 제거 후 로그인 화면으로 복귀
-            try? keychainService.clear()
+            // 로그인 화면으로 복귀
             appState.showToast(message: "로그아웃이 완료되었습니다", systemImageName: "checkmark.circle")
             appState.isLoggedIn = false
         }
@@ -132,7 +128,7 @@ import FirebaseMessaging
     // 탈퇴 처리
     // 1. Apple 로그인 회원: 재인증으로 토큰 해지용 인증 코드 받기 (취소 시 토스트 없이 중단)
     // 2. 서버 탈퇴 (Apple 토큰 해지 → 저장 파일·회원 데이터·인증 계정 삭제)
-    // 3. 카카오 회원: 연결 끊기 → 기기 세션·로컬 인증 정보 정리 후 로그인 화면 복귀
+    // 3. 카카오 회원: 연결 끊기 → 기기 세션 정리 후 로그인 화면 복귀
     func performWithdrawal(appState: AppState) async {
         let provider = sessionAuthService.currentProvider
         var appleAuthorizationCode: String?
@@ -150,7 +146,7 @@ import FirebaseMessaging
         isLoading = true
         defer { isLoading = false }
         do {
-            // 서버 탈퇴 후 로컬 인증 정보 정리
+            // 서버 탈퇴 후 기기 세션 정리
             try await userService.deleteAccount(appleAuthorizationCode: appleAuthorizationCode)
         } catch {
             showToast("탈퇴 처리 중 오류가 발생했어요.")
@@ -161,7 +157,6 @@ import FirebaseMessaging
             await kakaoAuthService.unlink()
         }
         await sessionAuthService.clearLocalSession()
-        try? keychainService.clear()
         appState.showToast(message: "탈퇴가 완료되었어요", systemImageName: "checkmark.circle")
         appState.isLoggedIn = false
     }

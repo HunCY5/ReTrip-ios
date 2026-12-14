@@ -12,7 +12,6 @@ import XCTest
 final class MyPageViewModelTests: XCTestCase {
 
     private var mockUserService: MockUserService!
-    private var mockKeychainService: MockKeychainService!
     private var mockSessionAuthService: MockSessionAuthService!
     private var mockAppleAuthService: MockAppleAuthService!
     private var mockKakaoAuthService: MockKakaoAuthService!
@@ -21,13 +20,11 @@ final class MyPageViewModelTests: XCTestCase {
     override func setUp() {
         super.setUp()
         mockUserService = MockUserService()
-        mockKeychainService = MockKeychainService()
         mockSessionAuthService = MockSessionAuthService()
         mockAppleAuthService = MockAppleAuthService()
         mockKakaoAuthService = MockKakaoAuthService()
         sut = MyPageViewModel(
             userService: mockUserService,
-            keychainService: mockKeychainService,
             sessionAuthService: mockSessionAuthService,
             appleAuthService: mockAppleAuthService,
             kakaoAuthService: mockKakaoAuthService
@@ -36,7 +33,6 @@ final class MyPageViewModelTests: XCTestCase {
 
     override func tearDown() {
         mockUserService = nil
-        mockKeychainService = nil
         mockSessionAuthService = nil
         mockAppleAuthService = nil
         mockKakaoAuthService = nil
@@ -58,7 +54,7 @@ final class MyPageViewModelTests: XCTestCase {
 
     // 프로필 조회 실패 시 토스트 메시지 표시
     func test_loadProfile_failure_showsToast() async {
-        mockUserService.stubbedError = APIClientError.networkError(URLError(.notConnectedToInternet))
+        mockUserService.stubbedError = URLError(.notConnectedToInternet)
 
         await sut.loadProfile()
 
@@ -98,18 +94,6 @@ final class MyPageViewModelTests: XCTestCase {
         XCTAssertFalse(sut.isLoading)
     }
 
-    // 로그아웃: 기존 서버 토큰도 함께 제거
-    func test_logout_clearsLegacyKeychainTokens() async {
-        let appState = AppState(sessionAuthService: MockSessionAuthService())
-        appState.isLoggedIn = true
-
-        sut.logout(appState: appState)
-        await waitForLogout(appState)
-
-        XCTAssertNil(mockKeychainService.accessToken)
-        XCTAssertNil(mockKeychainService.refreshToken)
-    }
-
     // MARK: - 회원 탈퇴
 
     private enum WithdrawalMessage {
@@ -123,7 +107,7 @@ final class MyPageViewModelTests: XCTestCase {
         return appState
     }
 
-    // 카카오 회원: 탈퇴 후 연결 끊기, 기기 세션·로컬 인증 정보 정리, 로그인 화면 전환
+    // 카카오 회원: 탈퇴 후 연결 끊기, 기기 세션 정리, 로그인 화면 전환
     func test_withdraw_kakao_deletesAccountAndUnlinks() async {
         mockSessionAuthService.currentProvider = .kakao
         let appState = makeLoggedInAppState()
@@ -134,7 +118,6 @@ final class MyPageViewModelTests: XCTestCase {
         XCTAssertEqual(mockAppleAuthService.authorizationCodeRequestCount, 0)
         XCTAssertEqual(mockKakaoAuthService.unlinkCount, 1)
         XCTAssertEqual(mockSessionAuthService.clearLocalSessionCount, 1)
-        XCTAssertNil(mockKeychainService.accessToken)
         XCTAssertEqual(appState.isLoggedIn, false)
         XCTAssertEqual(appState.toastPayload?.message, WithdrawalMessage.completed)
         XCTAssertFalse(sut.isLoading)
@@ -191,7 +174,6 @@ final class MyPageViewModelTests: XCTestCase {
         XCTAssertEqual(sut.toastMessage, WithdrawalMessage.failed)
         XCTAssertEqual(mockKakaoAuthService.unlinkCount, 0)
         XCTAssertEqual(mockSessionAuthService.clearLocalSessionCount, 0)
-        XCTAssertNotNil(mockKeychainService.accessToken)
         XCTAssertEqual(appState.isLoggedIn, true)
         XCTAssertFalse(sut.isLoading)
     }
