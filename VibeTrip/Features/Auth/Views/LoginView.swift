@@ -228,18 +228,15 @@ struct LoginView: View {
 
     // MARK: - Terms Caption
 
-    private let termsURL = URL(string: "https://www.notion.so/RETRIP-3366aa129c8e8046a8f0e90d7b1d78cb?source=copy_link")!
-    private let privacyURL = URL(string: "https://www.notion.so/RETRIP-3366aa129c8e8014bf10c55c890f67ad?source=copy_link")!
-
     private var captionAttributedText: AttributedString {
         let prefix  = AttributedString("회원가입 시 RETRIP 서비스 필수 동의 항목인 \n")
         var terms   = AttributedString("서비스 이용약관")
         let and     = AttributedString("과 ")
         var privacy = AttributedString("개인정보처리방침")
         let suffix  = AttributedString("이 함께 적용됩니다.")
-        terms.link = termsURL
+        terms.link = PolicyLink.terms
         terms.underlineStyle = .single
-        privacy.link = privacyURL
+        privacy.link = PolicyLink.privacy
         privacy.underlineStyle = .single
         return prefix + terms + and + privacy + suffix
     }

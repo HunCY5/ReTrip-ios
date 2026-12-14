@@ -41,9 +41,6 @@ struct MyPageView: View {
         static let settingsTopPadding: CGFloat = 40
         static let sectionHeaderBottomPadding: CGFloat = 10
         static let contentBottomPadding: CGFloat = tabBarHeight + 52
-        static let termsURL = URL(string: "https://www.notion.so/RETRIP-3366aa129c8e8046a8f0e90d7b1d78cb?source=copy_link")!
-        static let privacyURL = URL(string: "https://www.notion.so/RETRIP-3366aa129c8e8014bf10c55c890f67ad?source=copy_link")!
-        static let openSourceURL = URL(string: "https://www.notion.so/RETRIP-3376aa129c8e8088bf16dccfaa73ef4d?source=copy_link")!
         static let supportEmail = "vibetrip26@gmail.com"
         static let mailSubject = "[RETRIP 문의]"
     }
@@ -271,13 +268,13 @@ struct MyPageView: View {
         VStack(spacing: 0) {
             sectionHeader("고객지원")
             menuRow(title: "이용약관") {
-                safariItem = SafariItem(url: Constants.termsURL)
+                safariItem = SafariItem(url: PolicyLink.terms)
             }
             menuRow(title: "개인정보 처리방침") {
-                safariItem = SafariItem(url: Constants.privacyURL)
+                safariItem = SafariItem(url: PolicyLink.privacy)
             }
             menuRow(title: "오픈소스 라이센스") {
-                safariItem = SafariItem(url: Constants.openSourceURL)
+                safariItem = SafariItem(url: PolicyLink.openSource)
             }
             menuRow(title: "문의하기") {
                 viewModel.showMailSheet()
