@@ -138,6 +138,14 @@ struct MakeAlbumModel: Equatable {
     }
 }
 
+// MARK: - MakeAlbumRetrySource
+
+// 음악 생성에 실패한 앨범으로 앨범 만들기를 다시 시작할 때 채울 정보
+struct MakeAlbumRetrySource {
+    let albumId: Int
+    let detail: AlbumDetail
+}
+
 extension Date {
 
     // 화면 표시용 포맷

@@ -15,6 +15,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
     var fetchAlbumResult: Result<AlbumDetail, Error>
     var updateAlbumResult: Result<Void, Error>
     private(set) var updateCallCount = 0
+    private(set) var lastUpdateRequest: AlbumUpdateRequest?
 
     init(
         fetchResult: Result<AlbumDetail, Error> = .success(StubAlbumService.defaultDetail),
@@ -48,6 +49,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
 
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws {
         updateCallCount += 1
+        lastUpdateRequest = request
         if case .failure(let error) = updateAlbumResult { throw error }
     }
 
@@ -63,6 +65,9 @@ private final class StubAlbumService: AlbumServiceProtocol {
 
 // MARK: - EditAlbumViewModelTests
 
+// 모든 테스트를 async로 작성
+// - iOS 18 런타임에서 MainActor 객체가 동기 테스트 본문 안에서 해제되면 isolated deinit 처리 중 크래시 발생
+// - async 테스트는 Task 안에서 해제되어 영향 없음
 @MainActor
 final class EditAlbumViewModelTests: XCTestCase {
 
@@ -103,21 +108,21 @@ final class EditAlbumViewModelTests: XCTestCase {
     // MARK: - isValid
 
     // 모든 필수 항목 입력 (가사 미포함) -> true
-    func test_isValid_allFilled_excludeLyrics_returnsTrue() {
+    func test_isValid_allFilled_excludeLyrics_returnsTrue() async {
         let sut = makeSUT()
         setupValidInput(sut, lyricsOption: .exclude)
         XCTAssertTrue(sut.isValid)
     }
 
     // 모든 필수 항목 입력 (가사 포함 + vocalGender 있음) -> true
-    func test_isValid_allFilled_includeLyricsWithGender_returnsTrue() {
+    func test_isValid_allFilled_includeLyricsWithGender_returnsTrue() async {
         let sut = makeSUT()
         setupValidInput(sut, lyricsOption: .include, vocalGender: .female)
         XCTAssertTrue(sut.isValid)
     }
 
     // 사진 미선택 (selectedImage nil, coverImageUrl nil) -> false
-    func test_isValid_noPhoto_returnsFalse() {
+    func test_isValid_noPhoto_returnsFalse() async {
         let sut = makeSUT()
         sut.destination = "서울"
         sut.hasDateSelected = true
@@ -127,7 +132,7 @@ final class EditAlbumViewModelTests: XCTestCase {
     }
 
     // 여행지 미입력 -> false
-    func test_isValid_emptyDestination_returnsFalse() {
+    func test_isValid_emptyDestination_returnsFalse() async {
         let sut = makeSUT()
         setupValidInput(sut)
         sut.destination = ""
@@ -135,7 +140,7 @@ final class EditAlbumViewModelTests: XCTestCase {
     }
 
     // 날짜 미선택 -> false
-    func test_isValid_dateNotSelected_returnsFalse() {
+    func test_isValid_dateNotSelected_returnsFalse() async {
         let sut = makeSUT()
         setupValidInput(sut)
         sut.hasDateSelected = false
@@ -143,7 +148,7 @@ final class EditAlbumViewModelTests: XCTestCase {
     }
 
     // 가사 포함인데 vocalGender 미선택 -> false
-    func test_isValid_includeLyricsNoGender_returnsFalse() {
+    func test_isValid_includeLyricsNoGender_returnsFalse() async {
         let sut = makeSUT()
         setupValidInput(sut, lyricsOption: .include, vocalGender: nil, regenerateMusic: true)
         XCTAssertFalse(sut.isValid)
@@ -169,7 +174,7 @@ final class EditAlbumViewModelTests: XCTestCase {
     }
 
     // selectedImage 설정 -> true (load 전후 무관)
-    func test_hasChanges_selectedImageSet_returnsTrue() {
+    func test_hasChanges_selectedImageSet_returnsTrue() async {
         let sut = makeSUT()
         sut.selectedImage = makeDummyImage()
         XCTAssertTrue(sut.hasChanges)
@@ -276,7 +281,7 @@ final class EditAlbumViewModelTests: XCTestCase {
 
     // 유효한 입력 + 서버 에러 -> toastMessage 설정
     func test_submitEdit_serviceError_setsToastMessage() async {
-        let stub = StubAlbumService(updateResult: .failure(APIClientError.serverError(.e400)))
+        let stub = StubAlbumService(updateResult: .failure(TestError.stubbed))
         let sut = makeSUT(stub: stub)
         setupValidInput(sut)
         await sut.submitEdit()
@@ -287,7 +292,7 @@ final class EditAlbumViewModelTests: XCTestCase {
     // 유효한 입력 + 네트워크 에러 -> toastMessage 설정
     func test_submitEdit_networkError_setsToastMessage() async {
         let urlError = URLError(.notConnectedToInternet)
-        let stub = StubAlbumService(updateResult: .failure(APIClientError.networkError(urlError)))
+        let stub = StubAlbumService(updateResult: .failure(urlError))
         let sut = makeSUT(stub: stub)
         setupValidInput(sut)
         await sut.submitEdit()
@@ -327,11 +332,51 @@ final class EditAlbumViewModelTests: XCTestCase {
     // 수정 실패 시 album_edit_complete가 기록되지 않음
     func test_submitEdit_serviceError_doesNotLogEditComplete() async {
         let analytics = MockAnalyticsService()
-        let stub = StubAlbumService(updateResult: .failure(APIClientError.serverError(.e400)))
+        let stub = StubAlbumService(updateResult: .failure(TestError.stubbed))
         let sut = makeSUT(stub: stub, analytics: analytics)
         setupValidInput(sut)
         await sut.submitEdit()
 
         XCTAssertTrue(analytics.loggedEvents.isEmpty)
+    }
+
+    // MARK: - 음악 재생성
+
+    // 커버를 바꾸지 않고 재생성 -> 커버를 다시 보내지 않음
+    func test_submitEdit_regenerateWithoutCoverChange_sendsNoPhoto() async {
+        let base = StubAlbumService.defaultDetail
+        let detail = AlbumDetail(
+            title: base.title,
+            coverImageUrl: URL(string: "https://example.com/cover.jpg"),
+            region: base.region,
+            travelStartDate: base.travelStartDate,
+            travelEndDate: base.travelEndDate,
+            musicUrl: URL(string: "https://example.com/music.mp3"),
+            genre: base.genre,
+            vocalGender: base.vocalGender,
+            withLyrics: base.withLyrics,
+            comment: base.comment
+        )
+        let stub = StubAlbumService(fetchResult: .success(detail))
+        let sut = makeSUT(stub: stub)
+        await sut.load()
+        sut.regenerateMusic = true
+
+        await sut.submitEdit()
+
+        XCTAssertEqual(stub.updateCallCount, 1)
+        XCTAssertNil(stub.lastUpdateRequest?.photoData)
+        XCTAssertEqual(stub.lastUpdateRequest?.regenerateMusic, true)
+    }
+
+    // 커버를 바꾼 뒤 재생성 -> 새 커버 전송
+    func test_submitEdit_regenerateWithCoverChange_sendsPhoto() async {
+        let stub = StubAlbumService()
+        let sut = makeSUT(stub: stub)
+        setupValidInput(sut, lyricsOption: .exclude, regenerateMusic: true)
+
+        await sut.submitEdit()
+
+        XCTAssertNotNil(stub.lastUpdateRequest?.photoData)
     }
 }

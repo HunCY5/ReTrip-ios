@@ -160,7 +160,16 @@ struct MainPageView: View {
             preloadCoverImages(urls: preloadCoverImageURLs(from: visibleAlbums))
         }
         // 페이지네이션·폴링 완료로 albums 배열이 바뀌면 캐시 갱신
+        // 실패 카드 제거·새로고침으로 카드가 줄어 현재 위치가 범위를 벗어나면 마지막 카드로 보정
         .onChange(of: viewModel.albums) { _, _ in
+            let clampedIndex = MainPageCarouselLogic.clampedIndex(
+                currentIndex,
+                albumCount: viewModel.visibleAlbums.count
+            )
+            if clampedIndex != currentIndex {
+                currentIndex = clampedIndex
+                dragOffset = 0
+            }
             preloadCoverImages(urls: preloadCoverImageURLs(from: viewModel.visibleAlbums))
         }
         .onChange(of: appState.needsAlbumRefresh) { _, needsReload in
@@ -447,6 +456,8 @@ enum MainPageCarouselLogic {
 
         let lowerBound = max(0, currentIndex - preloadRange)
         let upperBound = min(albums.count - 1, currentIndex + preloadRange)
+        // 현재 위치가 카드 범위를 벗어난 경우 (범위 역전 방지)
+        guard lowerBound <= upperBound else { return [] }
 
         let range = lowerBound...upperBound
         var seenURLs: Set<URL> = []
@@ -475,6 +486,11 @@ enum MainPageCarouselLogic {
         } else {
             return currentIndex
         }
+    }
+
+    // 카드 수가 줄어 현재 위치가 범위를 벗어나면 마지막 카드 위치로 보정
+    static func clampedIndex(_ currentIndex: Int, albumCount: Int) -> Int {
+        min(max(currentIndex, 0), max(albumCount - 1, 0))
     }
 }
 

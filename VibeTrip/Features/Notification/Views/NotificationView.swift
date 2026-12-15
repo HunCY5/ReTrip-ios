@@ -180,9 +180,9 @@ struct NotificationView: View {
         case .completed(let albumId):
             appState.pendingNotificationAction = .openAlbumDetail(albumId: albumId)
 
-        case .failed:
-            // 앨범 생성 페이지로 이동
-            appState.pendingNotificationAction = .openMakeAlbum
+        case .failed(let albumId):
+            // 실패한 앨범 상태에 따라 앨범 만들기 또는 앨범 상세로 이동
+            appState.pendingNotificationAction = .openFailedAlbum(albumId: albumId)
         }
     }
 }
@@ -307,7 +307,7 @@ private struct NotificationRow: View {
         ),
         NotificationItem(
             id: "3",
-            type: .failed,
+            type: .failed(albumId: nil),
             title: "앨범 생성에 실패했습니다.",
             body: "앨범 만들기를 다시 시도해 주세요.",
             createdAt: Date(timeIntervalSinceNow: -7200),

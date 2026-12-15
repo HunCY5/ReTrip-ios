@@ -17,6 +17,9 @@ enum NotificationNavigationAction: Equatable {
     // 앨범 생성 실패: MakeAlbumView
     case openMakeAlbum
 
+    // 음악 생성 실패 알림: 실패한 앨범 상태에 따라 앨범 만들기(자동 채우기) 또는 앨범 상세
+    case openFailedAlbum(albumId: String?)
+
     // 앨범 생성 중: MakeAlbumLoadingView
     case openAlbumCreationLoading(albumId: String?)
 
@@ -67,6 +70,9 @@ struct AppToastPayload: Equatable {
     // FCM COMPLETED 수신 시 설정 -> MainTabBarView에서 소비 후 nil 초기화
     @Published var fcmCompletedAlbumId: Int? = nil
 
+    // FCM 처음 생성 실패(FAILED, 재생성 실패 제외) 수신·탭 시 설정 -> MainTabBarView에서 소비 후 nil 초기화
+    @Published var fcmFailedAlbumId: Int? = nil
+
     // 딥링크 수신 시 열린 AlbumDetailView 커버 dismiss 요청 신호
     // MainTabBarView(송신) -> MainPageView/MainTabBarView(수신), 처리 후 false로 초기화
     @Published var needsDismissAlbumDetail: Bool = false
@@ -88,15 +94,22 @@ struct AppToastPayload: Equatable {
     @Published var pendingCarouselAlbumId: Int? = nil
 
 
-    // APIClient.sessionExpiredPublisher 구독 유지용
-    private var cancellables = Set<AnyCancellable>()
+    private let sessionAuthService: SessionAuthServiceProtocol
 
-    init(apiClient: APIClientProtocol = APIClient.shared) {
-        // refreshToken 만료 시 APIClient가 발행 -> 자동 로그아웃
-        apiClient.sessionExpiredPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.isLoggedIn = false }
-            .store(in: &cancellables)
+    init(sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService()) {
+        self.sessionAuthService = sessionAuthService
+
+        // Supabase 세션 종료(세션 갱신 실패 등) -> 로그인 화면 복귀
+        Task { [weak self, sessionAuthService] in
+            for await _ in sessionAuthService.sessionEndedEvents() {
+                self?.isLoggedIn = false
+            }
+        }
+    }
+
+    // 앱 진입 시 저장된 로그인 세션 유무로 초기 화면 결정
+    func restoreLoginState() {
+        isLoggedIn = sessionAuthService.hasStoredSession
     }
 
     func showToast(message: String, systemImageName: String? = "exclamationmark.circle") {

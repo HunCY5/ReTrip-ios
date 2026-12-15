@@ -222,6 +222,15 @@ struct AlbumLogListPayload: Decodable {
     let hasNext: Bool
 }
 
+// MARK: - AlbumMusicStatus
+
+// 앨범 음악 생성 진행 상태
+enum AlbumMusicStatus {
+    case creating
+    case completed
+    case failed
+}
+
 // MARK: - AlbumDetail
 
 // 단일 앨범 조회 응답 (GET /api/v1/albums/{albumId})
@@ -237,6 +246,13 @@ struct AlbumDetail: Decodable {
     let vocalGender: VocalGender?
     let withLyrics: Bool
     let comment: String?
+    // 음악 생성 진행 상태 (음악 생성 요청 전이면 nil)
+    let musicStatus: AlbumMusicStatus?
+
+    // 음악 생성에 실패해 재생할 음악이 없는 상태 (재생성 실패는 이전 음악이 남아 있어 제외)
+    var isMusicGenerationFailed: Bool {
+        musicStatus == .failed && musicUrl == nil
+    }
 
     // memberwise init: mock 데이터 생성용
     init(
@@ -249,7 +265,8 @@ struct AlbumDetail: Decodable {
         genre: AlbumGenre? = nil,
         vocalGender: VocalGender? = nil,
         withLyrics: Bool = false,
-        comment: String? = nil
+        comment: String? = nil,
+        musicStatus: AlbumMusicStatus? = nil
     ) {
         self.title = title
         self.coverImageUrl = coverImageUrl
@@ -261,6 +278,7 @@ struct AlbumDetail: Decodable {
         self.vocalGender = vocalGender
         self.withLyrics = withLyrics
         self.comment = comment
+        self.musicStatus = musicStatus
     }
 
     init(from decoder: Decoder) throws {
@@ -285,6 +303,7 @@ struct AlbumDetail: Decodable {
         }
         withLyrics = try container.decodeIfPresent(Bool.self, forKey: .withLyrics) ?? false
         comment = try container.decodeIfPresent(String.self, forKey: .comment)
+        musicStatus = nil
     }
 
     private enum CodingKeys: String, CodingKey {

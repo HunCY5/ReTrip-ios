@@ -30,7 +30,7 @@ final class NotificationFlowTests: XCTestCase {
     func test_fcmCreating_mapsToOpenAlbumCreationLoading() {
         let payload = FCMPayload(
             type: "CREATING",
-            data: FCMPayloadData(albumId: 11, taskId: "task-1"),
+            data: FCMPayloadData(albumId: 11, taskId: "task-1", isRegeneration: nil),
             error: nil
         )
 
@@ -41,15 +41,15 @@ final class NotificationFlowTests: XCTestCase {
     func test_fcmCompleted_mapsToOpenAlbumDetail() {
         let payload = FCMPayload(
             type: "COMPLETED",
-            data: FCMPayloadData(albumId: 33, taskId: "task-2"),
+            data: FCMPayloadData(albumId: 33, taskId: "task-2", isRegeneration: nil),
             error: nil
         )
 
         XCTAssertEqual(payload.toNavigationAction(), .openAlbumDetail(albumId: "33"))
     }
 
-    // FAILED 푸시 payload는 앨범 생성 화면 액션으로 매핑
-    func test_fcmFailed_mapsToOpenMakeAlbum() {
+    // FAILED 푸시 payload(기존 error.data 형식)는 실패한 앨범 이동 액션으로 매핑
+    func test_fcmFailed_legacyErrorData_mapsToOpenFailedAlbum() {
         let payload = FCMPayload(
             type: "FAILED",
             data: nil,
@@ -60,7 +60,110 @@ final class NotificationFlowTests: XCTestCase {
             )
         )
 
-        XCTAssertEqual(payload.toNavigationAction(), .openMakeAlbum)
+        XCTAssertEqual(payload.toNavigationAction(), .openFailedAlbum(albumId: "44"))
+        XCTAssertTrue(payload.isFirstCreationFailure)
+    }
+
+    // Supabase 실패 푸시(JSON 문자열 payload) -> 앨범 식별자·재생성 여부 해석
+    func test_fcmFailed_supabasePayload_decodesAlbumAndRegenerationFlag() throws {
+        let userInfo: [AnyHashable: Any] = [
+            "payload": #"{"type":"FAILED","data":{"albumId":55,"isRegeneration":true}}"#
+        ]
+
+        let payload = try XCTUnwrap(FCMPayload.decode(from: userInfo))
+
+        XCTAssertEqual(payload.failedAlbumId, 55)
+        XCTAssertFalse(payload.isFirstCreationFailure)
+        XCTAssertEqual(payload.toNavigationAction(), .openFailedAlbum(albumId: "55"))
+    }
+
+    // 처음 생성 실패 푸시 -> 처음 생성 실패로 판단 (재생성 여부가 없으면 처음 생성으로 취급)
+    func test_fcmFailed_firstCreation_isFirstCreationFailure() {
+        let explicit = FCMPayload(
+            type: "FAILED",
+            data: FCMPayloadData(albumId: 56, taskId: nil, isRegeneration: false),
+            error: nil
+        )
+        let missingFlag = FCMPayload(
+            type: "FAILED",
+            data: FCMPayloadData(albumId: 57, taskId: nil, isRegeneration: nil),
+            error: nil
+        )
+        let completed = FCMPayload(
+            type: "COMPLETED",
+            data: FCMPayloadData(albumId: 58, taskId: nil, isRegeneration: false),
+            error: nil
+        )
+
+        XCTAssertTrue(explicit.isFirstCreationFailure)
+        XCTAssertTrue(missingFlag.isFirstCreationFailure)
+        XCTAssertFalse(completed.isFirstCreationFailure)
+    }
+
+    // 앨범 식별자 없는 FAILED 푸시 -> 앨범 없이 실패 이동 액션
+    func test_fcmFailed_withoutAlbumId_mapsToOpenFailedAlbumWithNil() {
+        let payload = FCMPayload(type: "FAILED", data: nil, error: nil)
+
+        XCTAssertEqual(payload.toNavigationAction(), .openFailedAlbum(albumId: nil))
+    }
+
+    // MARK: - FailedAlbumDestination
+
+    // 처음 생성 실패 앨범 -> 실패한 앨범 정보로 채운 앨범 만들기
+    func test_failedAlbumDestination_firstCreationFailure_opensPrefilledMakeAlbum() {
+        let detail = Self.makeAlbumDetail(musicUrl: nil, musicStatus: .failed)
+
+        let destination = FailedAlbumDestination.resolve(albumId: 70, detail: detail)
+
+        guard case .makeAlbum(let retrySource) = destination else {
+            return XCTFail("앨범 만들기로 이동해야 합니다")
+        }
+        XCTAssertEqual(retrySource?.albumId, 70)
+        XCTAssertEqual(retrySource?.detail.region, detail.region)
+    }
+
+    // 음악이 남아 있는 앨범(재생성 실패·늦게 완료) -> 앨범 상세
+    func test_failedAlbumDestination_hasMusic_opensAlbumDetail() {
+        let detail = Self.makeAlbumDetail(
+            musicUrl: URL(string: "https://example.com/song.mp3"),
+            musicStatus: .failed
+        )
+
+        let destination = FailedAlbumDestination.resolve(albumId: 71, detail: detail)
+
+        guard case .albumDetail(let albumId) = destination else {
+            return XCTFail("앨범 상세로 이동해야 합니다")
+        }
+        XCTAssertEqual(albumId, 71)
+    }
+
+    // 조회 실패(삭제됨)·앨범 식별자 없음·아직 생성 중 -> 빈 앨범 만들기
+    func test_failedAlbumDestination_unavailable_opensBlankMakeAlbum() {
+        let creating = Self.makeAlbumDetail(musicUrl: nil, musicStatus: .creating)
+        let cases: [FailedAlbumDestination] = [
+            FailedAlbumDestination.resolve(albumId: 72, detail: nil),
+            FailedAlbumDestination.resolve(albumId: nil, detail: creating),
+            FailedAlbumDestination.resolve(albumId: 73, detail: creating)
+        ]
+
+        for destination in cases {
+            guard case .makeAlbum(let retrySource) = destination else {
+                return XCTFail("앨범 만들기로 이동해야 합니다")
+            }
+            XCTAssertNil(retrySource)
+        }
+    }
+
+    private static func makeAlbumDetail(musicUrl: URL?, musicStatus: AlbumMusicStatus?) -> AlbumDetail {
+        AlbumDetail(
+            title: nil,
+            coverImageUrl: URL(string: "https://example.com/cover.jpg"),
+            region: "제주",
+            travelStartDate: "2026-07-01",
+            travelEndDate: "2026-07-03",
+            musicUrl: musicUrl,
+            musicStatus: musicStatus
+        )
     }
 
     // MARK: - NotificationViewModel dedup scenario

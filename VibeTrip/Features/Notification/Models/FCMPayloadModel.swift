@@ -22,6 +22,7 @@ struct FCMPayload: Decodable {
 struct FCMPayloadData: Decodable {
     let albumId: Int?
     let taskId: String?
+    let isRegeneration: Bool?   // 실패 알림: 음악 재생성 실패 여부
 }
 
 // MARK: - FCMPayloadError
@@ -66,6 +67,21 @@ extension FCMPayload {
     }
 }
 
+// MARK: - FCMPayload 실패 정보
+
+extension FCMPayload {
+
+    // 실패한 앨범 식별자 (기존 형식의 error.data도 지원)
+    var failedAlbumId: Int? {
+        data?.albumId ?? error?.data?.albumId
+    }
+
+    // 처음 생성 실패 여부 (재생성 실패는 이전 음악이 남아 있음)
+    var isFirstCreationFailure: Bool {
+        type == "FAILED" && data?.isRegeneration != true
+    }
+}
+
 // MARK: - FCMPayload → NotificationNavigationAction 변환
 
 extension FCMPayload {
@@ -80,7 +96,7 @@ extension FCMPayload {
             guard let albumId = data?.albumId else { return .openHome }
             return .openAlbumDetail(albumId: String(albumId))
         case "FAILED":
-            return .openMakeAlbum
+            return .openFailedAlbum(albumId: failedAlbumId.map { String($0) })
         default:
             return nil
         }
