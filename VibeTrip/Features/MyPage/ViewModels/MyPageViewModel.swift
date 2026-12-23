@@ -20,6 +20,7 @@ import FirebaseMessaging
     @Published private(set) var albumCount: Int = 0
     @Published private(set) var logCount: Int = 0
     @Published private(set) var isNotificationEnabled: Bool
+    @Published private(set) var isAnalyticsCollectionEnabled: Bool
     @Published var isWithdrawalAlertPresented: Bool = false
     @Published var isMailPresented: Bool = false
     @Published private(set) var toastMessage: String?
@@ -38,6 +39,8 @@ import FirebaseMessaging
     private let kakaoAuthService: KakaoAuthServiceProtocol
     // 로그아웃·탈퇴 시 이전 회원의 앨범 생성 요청 기록 정리
     private let pendingCreateStore: PendingAlbumCreateStoreProtocol
+    private let analytics: AnalyticsServiceProtocol
+    private let analyticsCollectionSetting: AnalyticsCollectionSetting
     private var pendingNotificationEnable = false
     
     private enum Constants {
@@ -52,16 +55,21 @@ import FirebaseMessaging
         sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService(),
         appleAuthService: AppleAuthServiceProtocol = AppleAuthService(),
         kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService(),
-        pendingCreateStore: PendingAlbumCreateStoreProtocol = PendingAlbumCreateStore()
+        pendingCreateStore: PendingAlbumCreateStoreProtocol = PendingAlbumCreateStore(),
+        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService(),
+        analyticsCollectionSetting: AnalyticsCollectionSetting = AnalyticsCollectionSetting()
     ) {
         self.userService = userService
         self.sessionAuthService = sessionAuthService
         self.appleAuthService = appleAuthService
         self.kakaoAuthService = kakaoAuthService
         self.pendingCreateStore = pendingCreateStore
+        self.analytics = analytics
+        self.analyticsCollectionSetting = analyticsCollectionSetting
         // @Published backing store 직접 초기화: nonisolated context에서 @MainActor 프로퍼티 세팅 우회
         let enabled = UserDefaults.standard.object(forKey: "isNotificationEnabled") as? Bool ?? true
         self._isNotificationEnabled = Published(initialValue: enabled)
+        self._isAnalyticsCollectionEnabled = Published(initialValue: analyticsCollectionSetting.isEnabled)
     }
     
     // MARK: - Methods
@@ -112,6 +120,13 @@ import FirebaseMessaging
         }
     }
     
+    // 사용 통계 수집 켜기/끄기: 바로 적용하고 앱을 다시 켜도 유지
+    func setAnalyticsCollectionEnabled(_ isEnabled: Bool) {
+        isAnalyticsCollectionEnabled = isEnabled
+        analyticsCollectionSetting.save(isEnabled)
+        analytics.setCollectionEnabled(isEnabled)
+    }
+
     func logout(appState: AppState) {
         Task {
             isLoading = true
