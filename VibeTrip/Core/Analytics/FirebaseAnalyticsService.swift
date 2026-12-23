@@ -26,4 +26,8 @@ final class FirebaseAnalyticsService: AnalyticsServiceProtocol {
     func setCollectionEnabled(_ isEnabled: Bool) {
         Analytics.setAnalyticsCollectionEnabled(isEnabled)
     }
+
+    func resetData() {
+        Analytics.resetAnalyticsData()
+    }
 }

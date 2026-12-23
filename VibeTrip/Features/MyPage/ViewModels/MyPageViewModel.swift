@@ -178,6 +178,9 @@ import FirebaseMessaging
         }
         await sessionAuthService.clearLocalSession()
         pendingCreateStore.removeAll()
+        // 탈퇴 전 기록과 이어지지 않도록 분석 식별자 초기화 후 수집 설정 다시 적용
+        analytics.resetData()
+        analytics.setCollectionEnabled(analyticsCollectionSetting.isEnabled)
         appState.showToast(message: "탈퇴가 완료되었어요", systemImageName: "checkmark.circle")
         appState.isLoggedIn = false
     }
