@@ -110,6 +110,8 @@ private final class PollingStubAlbumService: AlbumServiceProtocol {
 final class MainPageViewModelTests: XCTestCase {
 
     var sut: MainPageViewModel!
+    // 앱 재시작 상황은 같은 저장소로 ViewModel을 새로 만들어 재현
+    private let pendingCreateStore = InMemoryPendingAlbumCreateStore()
 
     override func tearDown() async throws {
         sut = nil
@@ -118,15 +120,24 @@ final class MainPageViewModelTests: XCTestCase {
 
     // MARK: - 헬퍼
 
+    // 비동기 조회 결과가 반영될 때까지 대기 (최대 2초)
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<200 where !condition() {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+    }
+
     private func makeSUT(stub: StubAlbumService) {
-        sut = MainPageViewModel(albumService: stub)
+        sut = MainPageViewModel(albumService: stub,
+                                pendingCreateStore: pendingCreateStore)
     }
 
     private func makeSUT(stub: StubAlbumService,
                          authorizationStatus: UNAuthorizationStatus) {
         sut = MainPageViewModel(albumService: stub,
                                 pollingInterval: 0,
-                                notificationAuthorizationChecker: { authorizationStatus })
+                                notificationAuthorizationChecker: { authorizationStatus },
+                                pendingCreateStore: pendingCreateStore)
     }
 
     // id 배열로 AlbumCard 목록 생성
@@ -306,7 +317,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [nilAlbum])
         stub.titleReadyAfterAttempts = 1
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         // pollingInterval: 0이어도 Task.sleep + fetchAlbumTitle 호출 등 여러 비동기 단계가 있어
@@ -323,7 +335,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [normalAlbum, nilAlbum])
         stub.titleReadyAfterAttempts = 1
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         try? await Task.sleep(nanoseconds: 10_000_000)
@@ -338,7 +351,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [nilAlbum])
         stub.titleReadyAfterAttempts = 1
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         // loadAlbums 반환 시점에 폴링 Task가 등록되어 있으나 아직 실행 전 (MainActor yield 전)
@@ -356,7 +370,8 @@ final class MainPageViewModelTests: XCTestCase {
         // 2번째 호출부터 타이틀 반환 → reloadAlbums 후 새 폴링에서 반환됨
         stub.titleReadyAfterAttempts = 2
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()      // 첫 번째 폴링 시작 (1번째 호출: nil 반환)
         await sut.reloadAlbums()    // 기존 폴링 취소 + 재로드 + 새 폴링 시작 (2번째 호출: 타이틀 반환)
@@ -374,7 +389,8 @@ final class MainPageViewModelTests: XCTestCase {
         stub.titleReadyAfterAttempts = 1
         stub.resolvedTitleByAlbumId = [1: "FCM 타이틀"]
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .authorized })
+                                notificationAuthorizationChecker: { .authorized },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         await sut.handleAlbumCompleted(albumId: 1)
@@ -389,7 +405,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [album])
         stub.titleReadyAfterAttempts = 999   // 항상 musicUrl nil 반환
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .authorized })
+                                notificationAuthorizationChecker: { .authorized },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         await sut.handleAlbumCompleted(albumId: 1)
@@ -404,7 +421,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [album])
         stub.titleReadyAfterAttempts = 999   // 폴링에서는 musicUrl nil -> 반복 시도 유도
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()          // 폴링 시작 (.denied -> 폴링 허용)
         sut.cancelAllPolling()          // 폴링 취소 (handleAlbumCompleted 테스트 순수화)
@@ -424,7 +442,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [existing])
         stub.titleReadyAfterAttempts = 1
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .authorized })
+                                notificationAuthorizationChecker: { .authorized },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()                          // albums = [1]
 
@@ -445,7 +464,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [album])
         stub.titleReadyAfterAttempts = 1
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .authorized })
+                                notificationAuthorizationChecker: { .authorized },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         let baseline = stub.listFetchCount
@@ -467,7 +487,8 @@ final class MainPageViewModelTests: XCTestCase {
         ]), authorizationStatus: .authorized)
         // fetchAlbum은 PollingStubAlbumService에만 있으므로, 직접 주입
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .authorized })
+                                notificationAuthorizationChecker: { .authorized },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         try? await Task.sleep(nanoseconds: 10_000_000)  // 폴링 완료 대기
@@ -482,7 +503,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [album])
         stub.titleReadyAfterAttempts = 1
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         try? await Task.sleep(nanoseconds: 10_000_000)  // 폴링 완료 대기
@@ -533,7 +555,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .denied },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
 
         await sut.loadAlbums()
@@ -551,7 +574,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .denied },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
 
         await sut.loadAlbums()
@@ -561,7 +585,7 @@ final class MainPageViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.loggedEvents.count, 1)
     }
 
-    // 생성 요청 미등록 시 완료돼도 album_create_complete 미전송 (앱 재시작 시나리오)
+    // 생성 요청 미등록 시 완료돼도 album_create_complete 미전송 (다른 기기에서 만든 앨범 등)
     func test_albumReady_withoutPendingCreate_doesNotLog() async {
         let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
         let stub = PollingStubAlbumService(albums: [nilAlbum])
@@ -569,7 +593,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .denied },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         try? await Task.sleep(nanoseconds: 10_000_000)
@@ -585,7 +610,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .denied },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
 
         await sut.loadAlbums()
@@ -607,7 +633,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .denied },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
         sut.markAlbumNotReady(albumId: 10)
 
@@ -617,7 +644,64 @@ final class MainPageViewModelTests: XCTestCase {
         XCTAssertTrue(analytics.loggedEvents.isEmpty)
     }
 
+    // 생성 요청 후 앱 재시작 -> 완료를 확인하면 album_create_complete 1회 전송, 다시 재시작하면 미전송
+    func test_albumReady_afterRestart_logsOnce() async {
+        let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [nilAlbum])
+        let analytics = MockAnalyticsService()
+        pendingCreateStore.insert(10)
+
+        for _ in 0..<2 {
+            sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                    notificationAuthorizationChecker: { .authorized },
+                                    analytics: analytics,
+                                    pendingCreateStore: pendingCreateStore)
+            await sut.loadAlbums()
+            await waitUntil { self.sut.isReady(for: 10) }
+            XCTAssertTrue(sut.isReady(for: 10))
+        }
+
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateComplete])
+        XCTAssertTrue(pendingCreateStore.albumIds.isEmpty)
+    }
+
+    // 최대 횟수까지 결과를 확인하지 못함 -> 요청 기록 삭제, 이벤트 미전송
+    func test_polling_reachesMaximumAttempts_removesPendingCreate() async {
+        let stub = PollingStubAlbumService(albums: [])
+        stub.titleReadyAfterAttempts = .max
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .denied },
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
+        sut.markPendingCreate(albumId: 10)
+
+        await sut.loadAlbums()
+        await waitUntil { self.pendingCreateStore.albumIds.isEmpty }
+
+        XCTAssertTrue(pendingCreateStore.albumIds.isEmpty)
+        XCTAssertTrue(analytics.loggedEvents.isEmpty)
+    }
+
     // MARK: - 음악 생성 실패
+
+    // 생성 요청 후 앱 재시작 -> 조회로 실패를 확인하면 album_create_fail 1회 전송
+    func test_polling_failedAfterRestart_logsAlbumCreateFail() async {
+        let stub = PollingStubAlbumService(albums: [])
+        stub.failedAlbumIds = [10]
+        let analytics = MockAnalyticsService()
+        pendingCreateStore.insert(10)
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .denied },
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
+
+        await sut.loadAlbums()
+        await waitUntil { self.sut.lastFailedAlbumId == 10 }
+
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+        XCTAssertTrue(pendingCreateStore.albumIds.isEmpty)
+    }
 
     // 폴링 중 음악 생성 실패 감지 -> 카드 제거 + 실패 신호 + 폴링 종료
     func test_polling_musicGenerationFailed_removesAlbumAndStopsPolling() async {
@@ -625,7 +709,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [nilAlbum])
         stub.failedAlbumIds = [10]
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         try? await Task.sleep(nanoseconds: 10_000_000)
@@ -644,7 +729,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .authorized },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
 
         await sut.handleAlbumCompleted(albumId: 10)
@@ -658,7 +744,7 @@ final class MainPageViewModelTests: XCTestCase {
         )
     }
 
-    // 생성 요청 미등록 앨범의 실패(앱 재시작 등) -> 실패 이벤트 미전송
+    // 생성 요청 미등록 앨범의 실패(다른 기기에서 만든 앨범 등) -> 실패 이벤트 미전송
     func test_polling_failedWithoutPendingCreate_doesNotLog() async {
         let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
         let stub = PollingStubAlbumService(albums: [nilAlbum])
@@ -666,7 +752,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .denied },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         try? await Task.sleep(nanoseconds: 10_000_000)
@@ -680,7 +767,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [album])
         stub.regenerationFailedAlbumIds = [10]
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.loadAlbums()
         try? await Task.sleep(nanoseconds: 10_000_000)
@@ -697,7 +785,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .denied },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
 
         await sut.refreshAlbumsWithoutClearing()
@@ -713,7 +802,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [])
         stub.failedAlbumIds = [10]
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
-                                notificationAuthorizationChecker: { .denied })
+                                notificationAuthorizationChecker: { .denied },
+                                pendingCreateStore: pendingCreateStore)
 
         await sut.refreshAlbumsWithoutClearing()
         try? await Task.sleep(nanoseconds: 10_000_000)
@@ -724,25 +814,46 @@ final class MainPageViewModelTests: XCTestCase {
 
     // MARK: - 처음 생성 실패 푸시
 
-    // 앱 재시작 후 받은 처음 생성 실패 푸시 -> 카드 제거 + 실패 신호 + 실패 이벤트 1회
+    // 생성 요청 후 앱을 다시 켜서 받은 실패 푸시 -> 카드 제거 + 실패 신호 + 실패 이벤트 1회, 또 재시작해 다시 탭하면 미전송
     func test_failedPush_afterRestart_removesAlbumAndLogsOnce() async {
+        let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
+        let stub = PollingStubAlbumService(albums: [nilAlbum])
+        stub.failedAlbumIds = [10]
+        let analytics = MockAnalyticsService()
+        pendingCreateStore.insert(10)
+
+        for _ in 0..<2 {
+            sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                    notificationAuthorizationChecker: { .authorized },
+                                    analytics: analytics,
+                                    pendingCreateStore: pendingCreateStore)
+            sut.handleMusicGenerationFailedPush(albumId: 10)
+            XCTAssertEqual(sut.lastFailedAlbumId, 10)
+        }
+
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+        XCTAssertEqual(
+            analytics.loggedEvents.first?.parameters?[.step] as? String,
+            AnalyticsStep.musicGeneration.rawValue
+        )
+    }
+
+    // 이 기기에서 요청하지 않은 앨범의 실패 푸시 -> 카드 제거 + 실패 신호만, 이벤트 미전송
+    func test_failedPush_withoutPendingCreate_removesAlbumWithoutLogging() async {
         let nilAlbum = AlbumCard(id: 10, title: nil, location: "제주", startDate: "2026-01-01", endDate: "2026-01-03", coverImageUrl: nil)
         let stub = PollingStubAlbumService(albums: [nilAlbum])
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .authorized },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         await sut.loadAlbums()
 
         sut.handleMusicGenerationFailedPush(albumId: 10)
 
         XCTAssertTrue(sut.albums.isEmpty)
         XCTAssertEqual(sut.lastFailedAlbumId, 10)
-        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
-        XCTAssertEqual(
-            analytics.loggedEvents.first?.parameters?[.step] as? String,
-            AnalyticsStep.musicGeneration.rawValue
-        )
+        XCTAssertTrue(analytics.loggedEvents.isEmpty)
     }
 
     // 폴링으로 실패를 먼저 감지한 뒤 같은 앨범의 실패 푸시 수신 -> 실패 이벤트 1회만 전송
@@ -753,7 +864,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .authorized },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
 
         await sut.handleAlbumCompleted(albumId: 10)
@@ -768,7 +880,8 @@ final class MainPageViewModelTests: XCTestCase {
         let analytics = MockAnalyticsService()
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .authorized },
-                                analytics: analytics)
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
         sut.markPendingCreate(albumId: 10)
 
         sut.handleMusicGenerationFailedPush(albumId: 10)
@@ -782,7 +895,8 @@ final class MainPageViewModelTests: XCTestCase {
         let stub = PollingStubAlbumService(albums: [])
         sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
                                 notificationAuthorizationChecker: { .authorized },
-                                analytics: MockAnalyticsService())
+                                analytics: MockAnalyticsService(),
+                                pendingCreateStore: pendingCreateStore)
         var receivedFailedIds: [Int?] = []
         let cancellable = sut.$lastFailedAlbumId
             .dropFirst()
