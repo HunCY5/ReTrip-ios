@@ -95,6 +95,13 @@ final class AlbumService: AlbumServiceProtocol {
     // 다음 페이지 존재 여부 확인용 추가 조회 수
     private static let nextPageProbeCount = 1
 
+    // 인증 거부 HTTP 상태 코드
+    private static let unauthorizedStatusCode = 401
+    // 로그인 세션이 없거나 만료되어 갱신할 수 없는 경우의 오류 코드
+    private static let sessionExpiredErrorCodes: [Auth.ErrorCode] = [
+        .sessionNotFound, .sessionExpired, .refreshTokenNotFound, .refreshTokenAlreadyUsed
+    ]
+
     // MARK: - Dependencies
 
     private let supabase: SupabaseClient
@@ -374,12 +381,25 @@ final class AlbumService: AlbumServiceProtocol {
 
     // Supabase·네트워크 오류 -> 앨범 오류
     // - 네트워크 연결 문제(URLError): 재시도 가능한 networkError
+    // - 로그인 세션 없음·만료: unauthorized
     // - 그 외 응답 오류: serverError
     private static func albumError(from error: Error) -> AlbumError {
         if let albumError = error as? AlbumError {
             return albumError
         }
-        return error is URLError ? .networkError : .serverError
+        if error is URLError {
+            return .networkError
+        }
+        return isUnauthorized(error) ? .unauthorized : .serverError
+    }
+
+    // 로그인 세션이 없거나 서버가 인증을 거부한 오류인지 확인
+    private static func isUnauthorized(_ error: Error) -> Bool {
+        if case FunctionsError.httpError(let code, _) = error {
+            return code == unauthorizedStatusCode
+        }
+        guard let authError = error as? AuthError else { return false }
+        return sessionExpiredErrorCodes.contains(authError.errorCode)
     }
 
     // 로그 삭제 후 사진 파일 정리

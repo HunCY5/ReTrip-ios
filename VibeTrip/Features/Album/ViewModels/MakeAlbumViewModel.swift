@@ -382,13 +382,27 @@ final class MakeAlbumViewModel: ObservableObject {
             // 앨범 생성 API 단계의 최종 실패 추적 (네트워크 재시도 실패 / 서버 오류 / 디코딩 오류 / 기타)
             analytics.log(.albumCreateFail, parameters: [
                 .step: AnalyticsStep.albumRequest.rawValue,
-                .errorType: String(describing: type(of: error))
+                .errorType: Self.analyticsErrorType(for: error).rawValue
             ])
             // networkError 재시도 실패 or serverError or decodingFailed or unknown
             onFatalError()
         }
     }
     
+    // 앨범 생성 요청 오류 -> album_create_fail의 error_type 값
+    private static func analyticsErrorType(for error: Error) -> AnalyticsErrorType {
+        switch error as? AlbumError {
+        case .networkError, .timeout:
+            return .networkError
+        case .serverError:
+            return .serverError
+        case .unauthorized:
+            return .unauthorized
+        case .unknown, nil:
+            return .unknown
+        }
+    }
+
     func showToast(_ message: String) {
         toastMessage = message
     }

@@ -65,6 +65,13 @@ enum AnalyticsStep: String {
     case musicGeneration = "music_generation"
 }
 
+enum AnalyticsErrorType: String {
+    case networkError = "network_error"
+    case serverError = "server_error"
+    case unauthorized
+    case unknown
+}
+
 enum AnalyticsSource: String {
     case mainList = "main_list"
     case afterCreate = "after_create"
