@@ -10,7 +10,7 @@
 import Foundation
 
 protocol AnalyticsServiceProtocol {
-    // 이벤트 발사 (파라미터 선택)
+    // 이벤트 전송 (파라미터 선택)
     func log(_ event: AnalyticsEvent, parameters: [AnalyticsParam: Any]?)
 
     // 사용자 속성 설정
