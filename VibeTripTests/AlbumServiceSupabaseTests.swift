@@ -255,6 +255,23 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         XCTAssertEqual(try SupabaseStub.removedPaths(of: removeCover), [uploadedPath])
     }
 
+    // 로그인 세션 없음 -> unauthorized
+    func test_createAlbum_withoutSession_throwsUnauthorized() async throws {
+        SupabaseStubURLProtocol.handler = Self.createHandler()
+
+        await Self.assertCreateAlbumThrows(sut, .unauthorized)
+    }
+
+    // 음악 생성 요청에서 서버가 인증을 거부 -> unauthorized
+    func test_createAlbum_musicRequestUnauthorized_throwsUnauthorized() async throws {
+        try await SupabaseStub.signIn(client, memberId: Constants.memberId)
+        SupabaseStubURLProtocol.handler = Self.createHandler(generateMusic: {
+            SupabaseStub.response(Self.errorJSON, statusCode: 401, for: $0)
+        })
+
+        await Self.assertCreateAlbumThrows(sut, .unauthorized)
+    }
+
     // 음악 생성 요청 중 네트워크 오류 -> 앨범 정리 후 재시도 가능한 networkError
     func test_createAlbum_musicRequestNetworkError_deletesAlbumAndThrowsNetworkError() async throws {
         try await SupabaseStub.signIn(client, memberId: Constants.memberId)

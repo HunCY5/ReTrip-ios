@@ -229,23 +229,21 @@ struct MyPageView: View {
         VStack(spacing: 0) {
             sectionHeader("앱 설정")
             // 알림 설정 Toggle
-            HStack {
-                Text("알림 설정")
-                    .font(Font.setPretendard(weight: .semiBold, size: 16))
-                    .foregroundStyle(Color.black)
-                Spacer()
-                Toggle(
-                    "",
-                    isOn: Binding(
-                        get: { viewModel.isNotificationEnabled },
-                        set: { viewModel.setNotificationEnabled($0) }
-                    )
+            toggleRow(
+                title: "알림 설정",
+                isOn: Binding(
+                    get: { viewModel.isNotificationEnabled },
+                    set: { viewModel.setNotificationEnabled($0) }
                 )
-                    .tint(Color("appPrimary/500"))
-                    .labelsHidden()
-            }
-            .frame(height: Constants.rowHeight)
-            .padding(.horizontal, 20)
+            )
+            // 사용 통계 수집 Toggle
+            toggleRow(
+                title: "사용 통계 수집",
+                isOn: Binding(
+                    get: { viewModel.isAnalyticsCollectionEnabled },
+                    set: { viewModel.setAnalyticsCollectionEnabled($0) }
+                )
+            )
             
             // 앱 버전
             HStack {
@@ -332,6 +330,21 @@ struct MyPageView: View {
         .padding(.bottom, Constants.sectionHeaderBottomPadding)
     }
     
+    // 앱 설정 토글 공통 행
+    private func toggleRow(title: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            Text(title)
+                .font(Font.setPretendard(weight: .semiBold, size: 16))
+                .foregroundStyle(Color.black)
+            Spacer()
+            Toggle(title, isOn: isOn)
+                .tint(Color("appPrimary/500"))
+                .labelsHidden()
+        }
+        .frame(height: Constants.rowHeight)
+        .padding(.horizontal, 20)
+    }
+
     // 고객지원 메뉴 공통 행
     private func menuRow(title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {

@@ -76,7 +76,9 @@ struct AlbumDetailView: View {
 
     // 음악 청취 추적용 상태
     // 2초 이상 청취 시 music_play 전송
-    @State private var musicPlayLogged: Bool = false
+    // 자동 재생·재생 버튼 재생을 각각 상세 진입당 1회 전송
+    @State private var currentPlayType: AnalyticsPlayType = .auto
+    @State private var loggedPlayTypes: Set<AnalyticsPlayType> = []
     @State private var musicPlayTask: Task<Void, Never>? = nil
     private let musicPlayThresholdSeconds: UInt64 = 2_000_000_000
     
@@ -328,6 +330,7 @@ struct AlbumDetailView: View {
         // 음악 준비 완료 시 자동 재생
         .onChange(of: logViewModel.isMusicUrlReady) { _, isReady in
             guard isReady, let url = logViewModel.musicUrl else { return }
+            currentPlayType = .auto
             musicService.play(url: url)
         }
         // 재생 상태 변화 추적: 2초 이상 연속 재생 시 music_play 전송
@@ -571,7 +574,7 @@ private extension AlbumDetailView {
                 referenceTitle: "일시정지",
                 action: {
                     guard logViewModel.isMusicUrlReady else { return }
-                    musicService.toggle()
+                    toggleMusic()
                 }
             )
             .opacity(logViewModel.isMusicUrlReady ? 1.0 : 0.4)
@@ -599,18 +602,25 @@ private extension AlbumDetailView {
         }
     }
 
-    // 재생 상태 변화 -> 2초 청취 카운트 관리 (자동/수동 모두 포함, 진입당 1회 전송)
+    // 재생/일시정지 버튼 동작
+    func toggleMusic() {
+        currentPlayType = .manual
+        musicService.toggle()
+    }
+
+    // 재생 상태 변화 -> 2초 청취 카운트 관리 (자동/수동 각각 진입당 1회 전송)
     func handlePlayingStateChange(isPlaying: Bool) {
-        guard !musicPlayLogged else { return }
         if isPlaying {
             musicPlayTask?.cancel()
+            let playType = currentPlayType
+            guard !loggedPlayTypes.contains(playType) else { return }
             musicPlayTask = Task { [thresholdSeconds = musicPlayThresholdSeconds] in
                 try? await Task.sleep(nanoseconds: thresholdSeconds)
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
-                    guard !musicPlayLogged, musicService.isPlaying else { return }
-                    analytics.log(.musicPlay)
-                    musicPlayLogged = true
+                    guard !loggedPlayTypes.contains(playType), musicService.isPlaying else { return }
+                    analytics.log(.musicPlay, parameters: [.playType: playType.rawValue])
+                    loggedPlayTypes.insert(playType)
                 }
             }
         } else {
@@ -623,7 +633,8 @@ private extension AlbumDetailView {
     func resetMusicPlayTracking() {
         musicPlayTask?.cancel()
         musicPlayTask = nil
-        musicPlayLogged = false
+        currentPlayType = .auto
+        loggedPlayTypes = []
     }
 
     // 스크롤을 따라 움직이다가 네비게이션 바에 도달하면 고정되는 액션 버튼 오버레이
@@ -641,7 +652,7 @@ private extension AlbumDetailView {
                             referenceTitle: "일시정지",
                             action: {
                                 guard logViewModel.isMusicUrlReady else { return }
-                                musicService.toggle()
+                                toggleMusic()
                             }
                         )
                         .opacity(logViewModel.isMusicUrlReady ? 1.0 : 0.4)

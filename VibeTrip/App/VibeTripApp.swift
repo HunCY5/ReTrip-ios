@@ -9,7 +9,6 @@ import SwiftUI
 import AVFoundation
 import FirebaseCore
 import FirebaseMessaging
-import FirebaseAnalytics
 import UserNotifications
 import KakaoSDKCommon
 import KakaoSDKAuth
@@ -71,7 +70,8 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         UserDefaults.standard.set(isSandboxReceipt, forKey: Constants.firebaseDebugModeKey)
 
         FirebaseApp.configure()
-        Analytics.setAnalyticsCollectionEnabled(true)
+        // 마이페이지에서 설정한 사용 통계 수집 여부 적용
+        FirebaseAnalyticsService().setCollectionEnabled(AnalyticsCollectionSetting().isEnabled)
         UNUserNotificationCenter.current().delegate = self
         // FCM 토큰 발급·변경 수신 -> 푸시 수신 기기 정보 갱신
         Messaging.messaging().delegate = self

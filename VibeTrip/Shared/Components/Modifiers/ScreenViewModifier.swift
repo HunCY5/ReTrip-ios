@@ -6,7 +6,7 @@
 //
 
 // SwiftUI 화면 진입 -> GA4 screen_view 이벤트로 수동 로깅
-// SwiftUI: screen_view 추적이 부정확하므로 ViewModifier로 명시적 발사
+// SwiftUI: screen_view 추적이 부정확하므로 ViewModifier로 명시적 전송
 
 import SwiftUI
 

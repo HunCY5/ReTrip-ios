@@ -13,7 +13,7 @@
 		F59BA9B82F6681BE00F9AAB0 /* KakaoSDKUser in Frameworks */ = {isa = PBXBuildFile; productRef = F59BA9B72F6681BE00F9AAB0 /* KakaoSDKUser */; };
 		F59BA9BF2F66CD1000F9AAB0 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = F59BA9BE2F66CD1000F9AAB0 /* FirebaseCore */; };
 		F59BA9C12F66CD1000F9AAB0 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = F59BA9C02F66CD1000F9AAB0 /* FirebaseMessaging */; };
-		F5BDE2C72FAB7ECB003444BE /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F5BDE2C62FAB7ECB003444BE /* FirebaseAnalytics */; };
+		F5BDE2C72FAB7ECB003444BE /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = F5BDE2C62FAB7ECB003444BE /* FirebaseAnalyticsCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -87,7 +87,7 @@
 				F5737EAE30B415B90041D239 /* Supabase in Frameworks */,
 				F59BA9B62F6681BE00F9AAB0 /* KakaoSDKCommon in Frameworks */,
 				F59BA9B42F6681BE00F9AAB0 /* KakaoSDKAuth in Frameworks */,
-				F5BDE2C72FAB7ECB003444BE /* FirebaseAnalytics in Frameworks */,
+				F5BDE2C72FAB7ECB003444BE /* FirebaseAnalyticsCore in Frameworks */,
 				F59BA9C12F66CD1000F9AAB0 /* FirebaseMessaging in Frameworks */,
 				F59BA9BF2F66CD1000F9AAB0 /* FirebaseCore in Frameworks */,
 				F59BA9B82F6681BE00F9AAB0 /* KakaoSDKUser in Frameworks */,
@@ -177,7 +177,7 @@
 				F59BA9B72F6681BE00F9AAB0 /* KakaoSDKUser */,
 				F59BA9BE2F66CD1000F9AAB0 /* FirebaseCore */,
 				F59BA9C02F66CD1000F9AAB0 /* FirebaseMessaging */,
-				F5BDE2C62FAB7ECB003444BE /* FirebaseAnalytics */,
+				F5BDE2C62FAB7ECB003444BE /* FirebaseAnalyticsCore */,
 				F5737EAD30B415B90041D239 /* Supabase */,
 			);
 			productName = VibeTrip;
@@ -756,10 +756,10 @@
 			package = F59BA9BD2F66CD1000F9AAB0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
 		};
-		F5BDE2C62FAB7ECB003444BE /* FirebaseAnalytics */ = {
+		F5BDE2C62FAB7ECB003444BE /* FirebaseAnalyticsCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F59BA9BD2F66CD1000F9AAB0 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
+			productName = FirebaseAnalyticsCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

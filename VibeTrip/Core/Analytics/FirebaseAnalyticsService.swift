@@ -22,4 +22,12 @@ final class FirebaseAnalyticsService: AnalyticsServiceProtocol {
     func setUserProperty(_ value: String?, forName name: String) {
         Analytics.setUserProperty(value, forName: name)
     }
+
+    func setCollectionEnabled(_ isEnabled: Bool) {
+        Analytics.setAnalyticsCollectionEnabled(isEnabled)
+    }
+
+    func resetData() {
+        Analytics.resetAnalyticsData()
+    }
 }

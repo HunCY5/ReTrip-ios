@@ -365,6 +365,34 @@ final class MakeAlbumViewModelTests: XCTestCase {
         )
     }
 
+    // 요청 실패 원인별로 error_type 값이 구분되는지 검증 (네트워크 오류는 재시도까지 실패한 경우)
+    func test_submitAlbum_failure_logsErrorTypeByCause() async {
+        let cases: [(error: Error, expected: String)] = [
+            (AlbumError.networkError, "network_error"),
+            (AlbumError.serverError, "server_error"),
+            (AlbumError.unauthorized, "unauthorized"),
+            (AlbumError.unknown, "unknown")
+        ]
+
+        for testCase in cases {
+            let analytics = MockAnalyticsService()
+            makeSUT(stub: StubAlbumService(results: [.failure(testCase.error)]), analytics: analytics)
+            setupValidInput()
+
+            let expectation = expectation(description: "onFatalError 호출: \(testCase.expected)")
+            sut.submitAlbum(
+                onStarted: {},
+                onSuccess: { _ in },
+                onNetworkError: { retry in retry() },
+                onFatalError: { expectation.fulfill() }
+            )
+            await fulfillment(of: [expectation], timeout: 2.0)
+
+            XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+            XCTAssertEqual(analytics.loggedEvents.first?.parameters?[.errorType] as? String, testCase.expected)
+        }
+    }
+
     // MARK: - 다시 만들기: 실패한 앨범 정보 채우기
 
     // 실패한 앨범의 여행지·날짜·가사·보컬·장르·코멘트를 채움 (사진은 커버를 받기 전까지 비어 있음)
