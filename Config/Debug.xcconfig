@@ -12,6 +12,9 @@
 // 앱 식별자
 PRODUCT_BUNDLE_IDENTIFIER = com.swyp.VibeTrip.dev
 
+// Swift Package로 연결한 Firebase Analytics에 필요한 링커 옵션
+OTHER_LDFLAGS = $(inherited) -ObjC
+
 // 카카오 네이티브 앱 키 및 URL 스킴
 KAKAO_APP_KEY = d548b26dc60788de25258a6b7354ace3
 KAKAO_URL_SCHEME = kakaod548b26dc60788de25258a6b7354ace3
