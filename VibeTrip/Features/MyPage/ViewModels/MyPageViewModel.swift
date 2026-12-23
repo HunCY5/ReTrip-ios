@@ -36,6 +36,8 @@ import FirebaseMessaging
     // 탈퇴 시 Apple 재인증·카카오 연결 끊기
     private let appleAuthService: AppleAuthServiceProtocol
     private let kakaoAuthService: KakaoAuthServiceProtocol
+    // 로그아웃·탈퇴 시 이전 회원의 앨범 생성 요청 기록 정리
+    private let pendingCreateStore: PendingAlbumCreateStoreProtocol
     private var pendingNotificationEnable = false
     
     private enum Constants {
@@ -49,12 +51,14 @@ import FirebaseMessaging
         userService: UserServiceProtocol = UserService(),
         sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService(),
         appleAuthService: AppleAuthServiceProtocol = AppleAuthService(),
-        kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService()
+        kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService(),
+        pendingCreateStore: PendingAlbumCreateStoreProtocol = PendingAlbumCreateStore()
     ) {
         self.userService = userService
         self.sessionAuthService = sessionAuthService
         self.appleAuthService = appleAuthService
         self.kakaoAuthService = kakaoAuthService
+        self.pendingCreateStore = pendingCreateStore
         // @Published backing store 직접 초기화: nonisolated context에서 @MainActor 프로퍼티 세팅 우회
         let enabled = UserDefaults.standard.object(forKey: "isNotificationEnabled") as? Bool ?? true
         self._isNotificationEnabled = Published(initialValue: enabled)
@@ -115,6 +119,7 @@ import FirebaseMessaging
             // Supabase 세션 종료(기기 푸시 등록 해제 포함)
             let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? ""
             await sessionAuthService.signOut(deviceId: deviceId)
+            pendingCreateStore.removeAll()
             // 로그인 화면으로 복귀
             appState.showToast(message: "로그아웃이 완료되었습니다", systemImageName: "checkmark.circle")
             appState.isLoggedIn = false
@@ -157,6 +162,7 @@ import FirebaseMessaging
             await kakaoAuthService.unlink()
         }
         await sessionAuthService.clearLocalSession()
+        pendingCreateStore.removeAll()
         appState.showToast(message: "탈퇴가 완료되었어요", systemImageName: "checkmark.circle")
         appState.isLoggedIn = false
     }
