@@ -447,9 +447,14 @@ struct MainTabBarView: View {
         }
     }
 
-    private func presentMakeAlbumFlow() {
-        // 앨범 만들기 시작 추적 (메인 탭바 진입 시점)
+    // 앨범 만들기 시작 추적: 화면이 새로 열릴 때만 전송 (이미 열려 있으면 제외)
+    private func logAlbumCreateStart() {
+        guard !isPresentingMakeAlbum else { return }
         analytics.log(.albumCreateStart)
+    }
+
+    private func presentMakeAlbumFlow() {
+        logAlbumCreateStart()
         makeAlbumRetrySource = nil
 
         withAnimation(.easeInOut(duration: 0.18)) {
@@ -544,6 +549,7 @@ struct MainTabBarView: View {
 
     // 알림에서 앨범 만들기 진입 (retrySource가 있으면 실패한 앨범 정보로 채움)
     private func presentMakeAlbumFromNotification(retrySource: MakeAlbumRetrySource?) {
+        logAlbumCreateStart()
         makeAlbumRetrySource = retrySource
         Task { await mainPageViewModel.refreshAlbumsWithoutClearing() }
         withAnimation(.easeInOut(duration: 0.18)) {
