@@ -136,11 +136,11 @@ struct MainTabBarView: View {
             // 딥링크로 인한 dismiss인 경우: dismiss 완료 직후 새 앨범 상세로 진입
             guard let albumId = ownCoverPendingAlbumId else { return }
             ownCoverPendingAlbumId = nil
-            Task { await presentAlbumDetailOverlay(albumId: albumId) }
+            Task { await presentAlbumDetailOverlay(albumId: albumId, source: .notification) }
         }) { presentation in
             AlbumDetailView(
                 displayModel: presentation.displayModel,
-                source: .notification,
+                source: presentation.source,
                 onBackTap: {
                     appState.pendingCarouselAlbumId = presentation.displayModel.albumId
                     presentedAlbumDetail = nil
@@ -222,7 +222,7 @@ struct MainTabBarView: View {
         .onChange(of: appState.deeplinkAlbumReadyToPresent) { _, albumId in
             guard let albumId else { return }
             appState.deeplinkAlbumReadyToPresent = nil
-            Task { await presentAlbumDetailOverlay(albumId: albumId) }
+            Task { await presentAlbumDetailOverlay(albumId: albumId, source: .notification) }
         }
         // 앨범 삭제 등 특정 탭 이동 요청 처리
         .onChange(of: appState.pendingTabNavigation) { _, tab in
@@ -443,7 +443,7 @@ struct MainTabBarView: View {
         Task {
             await mainPageViewModel.refreshAlbumsWithoutClearing()
             appState.pendingCarouselAlbumId = albumId
-            await presentAlbumDetailOverlay(albumId: String(albumId))
+            await presentAlbumDetailOverlay(albumId: String(albumId), source: .afterCreate)
         }
     }
 
@@ -540,7 +540,7 @@ struct MainTabBarView: View {
                 appState.pendingDeeplinkAlbumId = albumId
                 appState.needsDismissAlbumDetail = true
             } else {
-                Task { await presentAlbumDetailOverlay(albumId: albumId) }
+                Task { await presentAlbumDetailOverlay(albumId: albumId, source: .notification) }
             }
         case .openHome:
             selectedTab = .home
@@ -595,8 +595,9 @@ struct MainTabBarView: View {
         }
     }
 
-    // 완료 알림 albumId로 단일 앨범 조회 후 해당 상세페이지 이동
-    private func presentAlbumDetailOverlay(albumId: String) async {
+    // albumId로 단일 앨범 조회 후 해당 상세페이지 이동
+    // source: 완료 알림 진입과 생성 직후 자동 진입 구분 (album_open 이벤트)
+    private func presentAlbumDetailOverlay(albumId: String, source: AnalyticsSource) async {
         guard let id = Int(albumId) else { return }
         await MainActor.run { isResolvingAlbumDetail = true }
 
@@ -624,7 +625,7 @@ struct MainTabBarView: View {
 
         await MainActor.run {
             // 상세페이지 먼저 표시 -> 배경에서 탭 전환이 보이지 않게 처리
-            presentedAlbumDetail = PendingAlbumDetailPresentation(displayModel: displayModel)
+            presentedAlbumDetail = PendingAlbumDetailPresentation(displayModel: displayModel, source: source)
         }
     }
 
@@ -641,6 +642,7 @@ struct MainTabBarView: View {
 
 private struct PendingAlbumDetailPresentation: Identifiable {
     let displayModel: AlbumDetailDisplayModel
+    let source: AnalyticsSource
     var id: Int { displayModel.albumId }
 }
 
