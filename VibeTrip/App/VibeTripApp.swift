@@ -192,6 +192,10 @@ struct VibeTripApp: App {
 
     @StateObject private var appState = AppState()
     @StateObject private var backgroundMusicService = BackgroundMusicService()
+    @StateObject private var appUpdateViewModel = AppUpdateViewModel()
+
+    // 강제 업데이트 안내 창
+    @State private var appUpdateWindowPresenter = AppUpdateWindowPresenter()
 
     @State private var showSplash = true
     @State private var splashOpacity = 1.0
@@ -237,8 +241,24 @@ struct VibeTripApp: App {
                 try? await Task.sleep(for: .seconds(SplashTiming.minimumDisplay))
                 minimumSplashElapsed = true
             }
+            // 앱 실행·포그라운드 진입 시 최소 지원 버전 확인
+            .task { await checkMinimumVersion() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                Task { await checkMinimumVersion() }
+            }
             .onChange(of: minimumSplashElapsed) { _, _ in dismissSplashIfReady() }
             .onChange(of: appState.isLoggedIn) { _, _ in dismissSplashIfReady() }
+        }
+    }
+
+    // 최소 지원 버전 확인 후 안내 창을 결과에 맞춤
+    // - 화면이 다시 만들어지거나 표시에 실패해도 다음 확인 때 다시 표시
+    private func checkMinimumVersion() async {
+        await appUpdateViewModel.checkMinimumVersion()
+        if appUpdateViewModel.isUpdateRequired {
+            appUpdateWindowPresenter.show()
+        } else {
+            appUpdateWindowPresenter.hide()
         }
     }
 
