@@ -242,19 +242,23 @@ struct VibeTripApp: App {
                 minimumSplashElapsed = true
             }
             // 앱 실행·포그라운드 진입 시 최소 지원 버전 확인
-            .task { await appUpdateViewModel.checkMinimumVersion() }
+            .task { await checkMinimumVersion() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                Task { await appUpdateViewModel.checkMinimumVersion() }
-            }
-            .onChange(of: appUpdateViewModel.isUpdateRequired) { _, isRequired in
-                if isRequired {
-                    appUpdateWindowPresenter.show()
-                } else {
-                    appUpdateWindowPresenter.hide()
-                }
+                Task { await checkMinimumVersion() }
             }
             .onChange(of: minimumSplashElapsed) { _, _ in dismissSplashIfReady() }
             .onChange(of: appState.isLoggedIn) { _, _ in dismissSplashIfReady() }
+        }
+    }
+
+    // 최소 지원 버전 확인 후 안내 창을 결과에 맞춤
+    // - 화면이 다시 만들어지거나 표시에 실패해도 다음 확인 때 다시 표시
+    private func checkMinimumVersion() async {
+        await appUpdateViewModel.checkMinimumVersion()
+        if appUpdateViewModel.isUpdateRequired {
+            appUpdateWindowPresenter.show()
+        } else {
+            appUpdateWindowPresenter.hide()
         }
     }
 
