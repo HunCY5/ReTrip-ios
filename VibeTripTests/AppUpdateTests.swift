@@ -216,3 +216,57 @@ final class AppUpdateViewModelTests: XCTestCase {
         XCTAssertEqual(service.callCount, 2)
     }
 }
+
+// MARK: - AppUpdateWindowPresenterTests
+
+@MainActor
+final class AppUpdateWindowPresenterTests: XCTestCase {
+
+    private var scene: UIWindowScene!
+    private var sut: AppUpdateWindowPresenter!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        sut = AppUpdateWindowPresenter()
+    }
+
+    override func tearDown() async throws {
+        sut.hide()
+        sut = nil
+        scene = nil
+        try await super.tearDown()
+    }
+
+    // 화면에 표시 중인 안내 창
+    private var visibleWindows: [UIWindow] {
+        scene.windows.filter { $0.windowLevel == .alert && !$0.isHidden }
+    }
+
+    // 여러 번 표시해도 창은 하나, 숨긴 뒤에는 다시 표시 가능
+    func test_show_repeated_keepsSingleWindow() async throws {
+        sut.show()
+        let firstWindow = try XCTUnwrap(visibleWindows.first)
+
+        sut.show()
+        XCTAssertEqual(visibleWindows.count, 1)
+        XCTAssertTrue(visibleWindows.first === firstWindow)
+
+        sut.hide()
+        XCTAssertTrue(visibleWindows.isEmpty)
+
+        sut.show()
+        XCTAssertEqual(visibleWindows.count, 1)
+    }
+
+    // 기존 창이 현재 화면에서 분리됨 -> 새 창으로 다시 표시
+    func test_show_afterWindowDetached_showsAgain() async throws {
+        sut.show()
+        try XCTUnwrap(visibleWindows.first).windowScene = nil
+        XCTAssertTrue(visibleWindows.isEmpty)
+
+        sut.show()
+
+        XCTAssertEqual(visibleWindows.count, 1)
+    }
+}
