@@ -32,6 +32,7 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         static let removeLogImages = "/storage/v1/object/log-images"
         static let removeMusic = "/storage/v1/object/music"
         static let generateMusic = "/functions/v1/generate-music"
+        static let reportMusic = "/functions/v1/report-music"
     }
 
     // MARK: - Properties
@@ -665,6 +666,47 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         }
 
         try await sut.deleteAlbum(albumId: String(Constants.albumId))
+    }
+
+    // MARK: - reportMusic
+
+    // 앨범 id와 사유별 서버 값 전달
+    func test_reportMusic_sendsAlbumIdAndReason() async throws {
+        let cases: [(reason: ReportReason, serverValue: String)] = [
+            (.inappropriateLyrics, "INAPPROPRIATE_LYRICS"),
+            (.copyrightViolation, "COPYRIGHT"),
+            (.etc, "ETC")
+        ]
+        SupabaseStubURLProtocol.handler = { SupabaseStub.response(#"{"reported":true}"#, for: $0) }
+
+        for testCase in cases {
+            try await sut.reportMusic(albumId: Constants.albumId, reason: testCase.reason)
+
+            let request = try XCTUnwrap(SupabaseStubURLProtocol.capturedRequests.last)
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.url?.path, Path.reportMusic)
+            let body = try SupabaseStub.jsonBody(of: request)
+            XCTAssertEqual(body["albumId"] as? Int, Constants.albumId)
+            XCTAssertEqual(body["reason"] as? String, testCase.serverValue)
+        }
+        XCTAssertEqual(SupabaseStubURLProtocol.capturedRequests.count, cases.count)
+    }
+
+    // 서버 거절(신고할 음악 없음)·서버 오류·네트워크 오류 -> 에러
+    func test_reportMusic_failure_throws() async {
+        let handlers: [(name: String, handler: (URLRequest) throws -> (HTTPURLResponse, Data))] = [
+            ("신고할 음악 없음", { SupabaseStub.response(Self.errorJSON, statusCode: 404, for: $0) }),
+            ("서버 오류", { SupabaseStub.response(Self.errorJSON, statusCode: 500, for: $0) }),
+            ("네트워크 오류", { _ in throw URLError(.notConnectedToInternet) })
+        ]
+
+        for (name, handler) in handlers {
+            SupabaseStubURLProtocol.handler = handler
+            do {
+                try await sut.reportMusic(albumId: Constants.albumId, reason: .etc)
+                XCTFail("에러가 throw되어야 합니다: \(name)")
+            } catch {}
+        }
     }
 
     // MARK: - Helpers
