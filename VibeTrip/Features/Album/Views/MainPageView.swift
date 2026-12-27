@@ -66,7 +66,7 @@ struct MainPageView: View {
     // MARK: - Body
 
     // body 내 반복 접근 시 filter 재계산을 줄이기 위한 캐시
-    private var visibleAlbums: [AlbumCard] { viewModel.visibleAlbums }
+    private var albums: [AlbumCard] { viewModel.albums }
 
     var body: some View {
         contentView
@@ -132,10 +132,10 @@ struct MainPageView: View {
         Group {
             if viewModel.isInitialLoading {
                 initialLoadingContent
-            } else if visibleAlbums.isEmpty {
+            } else if albums.isEmpty {
                 emptyContent
             } else {
-                carouselView(visibleAlbums: visibleAlbums)
+                carouselView(albums: albums)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -143,9 +143,9 @@ struct MainPageView: View {
         // 첫 진입 시 현재 카드 주변 이미지 캐시 적재
         // 홈 탭 진입 시점에 대기 중인 카드 위치 이동 처리 -> onChange가 놓친 경우 보완
         .onAppear {
-            preloadCoverImages(urls: preloadCoverImageURLs(from: visibleAlbums))
+            preloadCoverImages(urls: preloadCoverImageURLs(from: albums))
             if let albumId = appState.pendingCarouselAlbumId,
-               let idx = visibleAlbums.firstIndex(where: { $0.id == albumId }) {
+               let idx = albums.firstIndex(where: { $0.id == albumId }) {
                 appState.pendingCarouselAlbumId = nil
                 currentIndex = idx
                 dragOffset = 0
@@ -157,20 +157,20 @@ struct MainPageView: View {
         }
         // 스와이프 후 현재 카드가 바뀌면 주변 이미지 다시 준비
         .onChange(of: currentIndex) { _, _ in
-            preloadCoverImages(urls: preloadCoverImageURLs(from: visibleAlbums))
+            preloadCoverImages(urls: preloadCoverImageURLs(from: albums))
         }
         // 페이지네이션·폴링 완료로 albums 배열이 바뀌면 캐시 갱신
         // 실패 카드 제거·새로고침으로 카드가 줄어 현재 위치가 범위를 벗어나면 마지막 카드로 보정
         .onChange(of: viewModel.albums) { _, _ in
             let clampedIndex = MainPageCarouselLogic.clampedIndex(
                 currentIndex,
-                albumCount: viewModel.visibleAlbums.count
+                albumCount: viewModel.albums.count
             )
             if clampedIndex != currentIndex {
                 currentIndex = clampedIndex
                 dragOffset = 0
             }
-            preloadCoverImages(urls: preloadCoverImageURLs(from: viewModel.visibleAlbums))
+            preloadCoverImages(urls: preloadCoverImageURLs(from: viewModel.albums))
         }
         .onChange(of: appState.needsAlbumRefresh) { _, needsReload in
             guard needsReload else { return }
@@ -184,7 +184,7 @@ struct MainPageView: View {
         .onChange(of: appState.pendingCarouselAlbumId) { _, albumId in
             guard let albumId else { return }
             appState.pendingCarouselAlbumId = nil
-            guard let idx = visibleAlbums.firstIndex(where: { $0.id == albumId }) else { return }
+            guard let idx = albums.firstIndex(where: { $0.id == albumId }) else { return }
             currentIndex = idx
             dragOffset = 0
         }
@@ -276,7 +276,7 @@ struct MainPageView: View {
 
     // MARK: - 캐러셀
 
-    private func carouselView(visibleAlbums: [AlbumCard]) -> some View {
+    private func carouselView(albums: [AlbumCard]) -> some View {
         GeometryReader { geo in
             let safeTop = geo.safeAreaInsets.top
             let safeBottom = geo.safeAreaInsets.bottom
@@ -296,7 +296,7 @@ struct MainPageView: View {
                 Color(UIColor.systemBackground).ignoresSafeArea()
 
                 ZStack {
-                    ForEach(Array(visibleAlbums.enumerated()), id: \.element.id) { item in
+                    ForEach(Array(albums.enumerated()), id: \.element.id) { item in
                         let index = item.offset
                         let album = item.element
                         let rel = index - currentIndex
@@ -348,13 +348,13 @@ struct MainPageView: View {
                         .onChanged { value in
                             let t = value.translation.width
                             let atStart = currentIndex == 0 && t > 0
-                            let atEnd = currentIndex == visibleAlbums.count - 1 && t < 0
+                            let atEnd = currentIndex == albums.count - 1 && t < 0
                             dragOffset = (atStart || atEnd) ? t * 0.2 : t
                         }
                         .onEnded { value in
                             handleDragEnded(
                                 value: value,
-                                albumCount: visibleAlbums.count,
+                                albumCount: albums.count,
                                 dragBaseWidth: dragBaseWidth
                             )
                         }
@@ -424,9 +424,9 @@ struct MainPageView: View {
         }
     }
 
-    private func preloadCoverImageURLs(from visibleAlbums: [AlbumCard]) -> [URL] {
+    private func preloadCoverImageURLs(from albums: [AlbumCard]) -> [URL] {
         MainPageCarouselLogic.preloadCoverImageURLs(
-            albums: visibleAlbums,
+            albums: albums,
             currentIndex: currentIndex,
             preloadRange: CarouselLayout.preloadRange
         )

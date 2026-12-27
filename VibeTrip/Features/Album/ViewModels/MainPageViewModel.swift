@@ -23,14 +23,6 @@ final class MainPageViewModel: ObservableObject {
     @Published private(set) var lastCompletedAlbumId: Int? = nil  // 가장 최근 완료된 앨범 ID (FCM 및 폴링 공통)
     @Published private(set) var lastFailedAlbumId: Int? = nil     // 가장 최근 음악 생성에 실패한 앨범 ID
 
-    // 신고로 숨긴 앨범 ID 목록 (클라이언트 인메모리, API 연동 전 목 처리)
-    private var hiddenAlbumIds: Set<Int> = []
-
-    // 신고된 앨범을 제외한 표시용 앨범 목록
-    var visibleAlbums: [AlbumCard] {
-        albums.filter { !hiddenAlbumIds.contains($0.id) }
-    }
-    
     // 최초 응답 전에는 empty state 대신 로딩 placeholder를 노출
     var isInitialLoading: Bool {
         !didFinishInitialLoad
@@ -333,12 +325,6 @@ final class MainPageViewModel: ObservableObject {
             .step: AnalyticsStep.musicGeneration.rawValue,
             .errorType: Self.musicGenerationFailedErrorType
         ])
-    }
-
-    // 신고된 앨범을 로컬에서 숨김 처리
-    func hideAlbum(id: Int) {
-        // TODO: 신고하기 API 연동 후 서버 요청 추가
-        hiddenAlbumIds.insert(id)
     }
 
     // 뷰 사라질 때 모든 폴링 Task 취소
