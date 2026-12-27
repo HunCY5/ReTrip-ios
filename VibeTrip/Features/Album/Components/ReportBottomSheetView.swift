@@ -5,14 +5,6 @@
 
 import SwiftUI
 
-// MARK: - ReportReason
-
-enum ReportReason: String, CaseIterable {
-    case inappropriateLyrics = "부적절하거나 불쾌한 가사"
-    case copyrightViolation  = "저작권 침해 의심"
-    case etc                 = "기타"
-}
-
 // MARK: - ReportBottomSheetView
 
 struct ReportBottomSheetView: View {
@@ -124,7 +116,7 @@ struct ReportBottomSheetView: View {
                 }
             }
 
-            Text(reason.rawValue)
+            Text(reason.title)
                 .font(Font.setPretendard(weight: .regular, size: Layout.optionFontSize))
                 .foregroundStyle(Color.text)
         }

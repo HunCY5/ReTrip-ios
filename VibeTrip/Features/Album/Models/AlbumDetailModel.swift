@@ -27,3 +27,21 @@ enum AlbumDetailContentState {
     case empty
     case hasLogs    // TODO: AlbumLogFeedItem 모델 추가 후 associated value([AlbumLogFeedItem]) 연결
 }
+
+// MARK: - ReportReason
+// AI 음악 신고 사유
+
+enum ReportReason: CaseIterable {
+    case inappropriateLyrics
+    case copyrightViolation
+    case etc
+
+    // 신고 화면에 표시할 문구
+    var title: String {
+        switch self {
+        case .inappropriateLyrics: return "부적절하거나 불쾌한 가사"
+        case .copyrightViolation:  return "저작권 침해 의심"
+        case .etc:                 return "기타"
+        }
+    }
+}

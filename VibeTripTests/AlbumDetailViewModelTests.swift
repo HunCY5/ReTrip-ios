@@ -59,6 +59,7 @@ private final class StubAlbumDetailService: AlbumServiceProtocol {
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws { fatalError("미사용") }
     func saveLog(request: AlbumLogRequest) async throws { fatalError("미사용") }
     func updateLog(request: AlbumLogUpdateRequest) async throws { fatalError("미사용") }
+    func reportMusic(albumId: Int, reason: ReportReason) async throws { fatalError("미사용") }
     var fetchAlbumResult: AlbumDetail = AlbumDetail(
         title: nil, coverImageUrl: nil, region: "",
         travelStartDate: "", travelEndDate: "", musicUrl: nil

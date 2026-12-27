@@ -41,6 +41,7 @@ fileprivate final class StubAlbumLogService: AlbumServiceProtocol {
     func deleteAlbum(albumId: String) async throws { fatalError("미사용") }
     func fetchAlbum(albumId: Int) async throws -> AlbumDetail { fatalError("미사용") }
     func deleteAlbumLog(albumId: String, albumLogId: Int) async throws { fatalError("미사용") }
+    func reportMusic(albumId: Int, reason: ReportReason) async throws { fatalError("미사용") }
 }
 
 // MARK: - AlbumLogViewModelTests
