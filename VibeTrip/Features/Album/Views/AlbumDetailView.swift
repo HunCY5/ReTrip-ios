@@ -41,8 +41,9 @@ struct AlbumDetailView: View {
     // 저장공간 부족 토스트 표시 여부
     @State private var isStorageFullToastVisible: Bool = false
     
-    // 신고 완료 토스트 표시 여부
+    // 신고 결과 토스트 표시 여부
     @State private var isReportToastVisible: Bool = false
+    @State private var reportToastTask: Task<Void, Never>? = nil
     
     // 음악 공유 시트 표시 여부
     @State private var downloadedMusicURL: URL? = nil
@@ -237,11 +238,11 @@ struct AlbumDetailView: View {
                 }
             }
             
-            // 신고 완료 토스트
-            if isReportToastVisible {
+            // 신고 결과 토스트
+            if isReportToastVisible, let result = logViewModel.reportResult {
                 VStack {
                     Spacer()
-                    AppToastView(message: "신고처리가 완료되었습니다.", systemImageName: "checkmark.circle")
+                    AppToastView(message: result.message, systemImageName: result.iconName)
                         .padding(.bottom, 20)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -275,12 +276,7 @@ struct AlbumDetailView: View {
         .sheet(isPresented: $isReportSheetPresented) {
             ReportBottomSheetView(isPresented: $isReportSheetPresented) { reason in
                 isReportSheetPresented = false
-                // TODO: 신고하기 API 연동
-                // albumId(displayModel.albumId), reason(reason.rawValue)을 서버로 전송하는 API를 연결하세요.
-                _ = reason
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    showReportToast()
-                }
+                Task { await logViewModel.reportMusic(reason: reason) }
             }
             .presentationDetents([.height(286)])
             .presentationDragIndicator(.hidden)
@@ -299,6 +295,11 @@ struct AlbumDetailView: View {
         .onChange(of: logViewModel.deleteLogToastMessage) { _, message in
             guard message != nil else { return }
             showDeleteLogToast()
+        }
+        // 신고 저장이 끝나면 결과 토스트 표시
+        .onChange(of: logViewModel.reportResult) { _, result in
+            guard result != nil else { return }
+            showReportToast()
         }
         // 삭제 성공 시: fullScreenCover 닫기
         .onChange(of: logViewModel.didDeleteAlbum) { _, didDelete in
@@ -472,12 +473,19 @@ private extension AlbumDetailView {
         }
     }
     
-    // 신고 완료 토스트 표시 후 자동 숨김
+    // 신고 결과 토스트 표시 후 자동 숨김 (신고 시트가 닫힌 뒤 보이도록 잠시 후 표시)
     func showReportToast() {
-        withAnimation { isReportToastVisible = true }
-        Task {
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
+        reportToastTask?.cancel()
+        reportToastTask = Task {
+            do {
+                try await Task.sleep(for: .seconds(Constants.reportToastDelay))
+                withAnimation { isReportToastVisible = true }
+                try await Task.sleep(for: .seconds(Constants.reportToastDuration))
+            } catch {
+                return // 새 신고 결과를 표시하기 위해 취소됨
+            }
             withAnimation { isReportToastVisible = false }
+            logViewModel.consumeReportResult()
         }
     }
     
@@ -766,6 +774,7 @@ private extension AlbumDetailView {
             
             AlbumDetailAlbumMenuPopup(
                 isMusicUrlReady: logViewModel.isMusicUrlReady,
+                canReportMusic: logViewModel.canReportMusic,
                 onDownloadMusic: {
                     isAlbumMenuVisible = false
                     Task { await logViewModel.downloadMusic(albumTitle: albumTitle) }
@@ -821,11 +830,26 @@ private extension AlbumDetailView {
     }
 }
 
+// MARK: - ReportResult + Icon
+
+private extension AlbumDetailViewModel.ReportResult {
+    var iconName: String {
+        switch self {
+        case .succeeded: return "checkmark.circle"
+        case .failed:    return "exclamationmark.circle"
+        }
+    }
+}
+
 // MARK: - Constants
 
 private extension AlbumDetailView {
     
     enum Constants {
+        // 신고 결과 토스트 (초)
+        static let reportToastDelay: Double = 0.3
+        static let reportToastDuration: Double = 3
+        
         static let horizontalPadding: CGFloat = 20
         
         // 커버 이미지
