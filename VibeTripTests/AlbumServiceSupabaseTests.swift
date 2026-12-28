@@ -273,6 +273,20 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         await Self.assertCreateAlbumThrows(sut, .unauthorized)
     }
 
+    // 하루 생성 횟수 초과 -> 만든 앨범과 커버 정리 후 dailyLimitExceeded
+    func test_createAlbum_dailyLimitExceeded_deletesAlbumAndCover() async throws {
+        try await SupabaseStub.signIn(client, memberId: Constants.memberId)
+        SupabaseStubURLProtocol.handler = Self.createHandler(generateMusic: {
+            SupabaseStub.response(Self.errorJSON, statusCode: 429, for: $0)
+        })
+
+        await Self.assertCreateAlbumThrows(sut, .dailyLimitExceeded)
+
+        let requests = SupabaseStubURLProtocol.capturedRequests
+        XCTAssertTrue(requests.contains { $0.httpMethod == "DELETE" && $0.url?.path == Path.album })
+        XCTAssertTrue(requests.contains { $0.url?.path == Path.removeCovers })
+    }
+
     // 음악 생성 요청 중 네트워크 오류 -> 앨범 정리 후 재시도 가능한 networkError
     func test_createAlbum_musicRequestNetworkError_deletesAlbumAndThrowsNetworkError() async throws {
         try await SupabaseStub.signIn(client, memberId: Constants.memberId)

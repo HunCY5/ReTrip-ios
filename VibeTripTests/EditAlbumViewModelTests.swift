@@ -257,6 +257,54 @@ final class EditAlbumViewModelTests: XCTestCase {
         XCTAssertTrue(sut.hasDateSelected)
     }
 
+    // MARK: - 음악 생성 횟수
+
+    // 모두 사용했으면 재생성을 선택하지 않고 안내, 남아 있거나 조회에 실패하면 선택 가능
+    func test_selectRegenerateMusic_blockedOnlyWhenExhausted() async {
+        let cases: [(quota: MusicQuota?, isSelected: Bool, toast: String?)] = [
+            (MusicQuota(dailyLimit: 5, usedCount: 4), true, nil),
+            (MusicQuota(dailyLimit: 5, usedCount: 5), false, "오늘 횟수를 모두 사용했어요."),
+            (MusicQuota(dailyLimit: nil, usedCount: 9), true, nil),
+            (nil, true, nil)
+        ]
+        for testCase in cases {
+            let sut = EditAlbumViewModel(
+                albumId: 1,
+                albumService: StubAlbumService(),
+                quotaService: StubMusicQuotaService(quota: testCase.quota),
+                analytics: MockAnalyticsService(),
+                onSaved: { _ in }
+            )
+            await sut.loadMusicQuota()
+
+            sut.selectRegenerateMusic(true)
+
+            XCTAssertEqual(sut.regenerateMusic, testCase.isSelected)
+            XCTAssertEqual(sut.toastMessage, testCase.toast)
+        }
+    }
+
+    // 재생성만 횟수 초과로 거절 -> 정보만 저장된 것을 안내하고, 확인하면 저장된 정보로 갱신
+    func test_submitEdit_dailyLimitExceeded_savesMetadataOnly() async {
+        var outcomes: [EditAlbumSaveOutcome] = []
+        let sut = makeSUT(
+            stub: StubAlbumService(updateResult: .failure(AlbumError.dailyLimitExceeded)),
+            onSaved: { outcomes.append($0) }
+        )
+        setupValidInput(sut, regenerateMusic: true)
+
+        await sut.submitEdit()
+
+        XCTAssertTrue(sut.isMetadataOnlySavedAlertPresented)
+        XCTAssertNil(sut.toastMessage)
+        XCTAssertTrue(outcomes.isEmpty)
+
+        sut.confirmMetadataOnlySaved()
+
+        XCTAssertFalse(sut.isMetadataOnlySavedAlertPresented)
+        XCTAssertEqual(outcomes, [.metadataUpdated])
+    }
+
     // MARK: - submitEdit
 
     // isValid false -> toastMessage 설정, 서비스 미호출
