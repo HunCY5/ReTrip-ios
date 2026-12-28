@@ -77,3 +77,36 @@ order by updated_at desc;
 웹후크 URL을 아는 사람은 누구나 채널에 글을 쓸 수 있으므로 저장소나 메신저에 올리지 않습니다. 유출되면 디스코드에서 웹후크를 삭제하고 새로 등록합니다.
 
 등록하지 않았거나 디스코드 전송에 실패해도 신고는 저장됩니다. 실패 기록은 `report-music` 함수의 로그에서 확인합니다.
+
+## 문의 확인과 답장
+
+앱의 "문의하기"로 보낸 내용은 `inquiry` 테이블에 저장되고, 새 문의는 디스코드로 알립니다. 디스코드에는 문의 번호, 유형, 앱 버전, 시각만 보내며 이메일과 내용은 아래 방법으로 확인합니다.
+
+- 회원당 24시간에 10건까지 보낼 수 있습니다.
+- 회원이 탈퇴하면 문의 내역도 삭제됩니다.
+
+| category | 문의 유형 |
+| --- | --- |
+| `BUG` | 오류 신고 |
+| `SUGGESTION` | 기능 제안 |
+| `ETC` | 기타 |
+
+### 문의 조회
+
+Supabase 대시보드의 SQL Editor에서 실행합니다.
+
+```sql
+select id, category, reply_email, content, app_version, os_version, device_model, created_at
+from public.inquiry
+order by id desc;
+```
+
+### 답장
+
+운영 메일(`vibetrip26@gmail.com`)에서 `reply_email` 주소로 답장합니다. 앱에는 답변을 보여 주는 기능이 없습니다.
+
+주소가 `@privaterelay.appleid.com`으로 끝나면 애플의 이메일 가리기 주소라서, Apple Developer에 등록한 메일 주소로 보낸 답장만 전달됩니다.
+
+### 디스코드 알림 설정
+
+[AI 음악 신고의 디스코드 알림 설정](#디스코드-알림-설정)과 같은 방법으로 문의용 채널의 웹후크를 만들고, `DISCORD_INQUIRY_WEBHOOK_URL` 이름으로 등록합니다. 실패 기록은 `send-inquiry` 함수의 로그에서 확인합니다.
