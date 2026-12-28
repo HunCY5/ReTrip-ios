@@ -320,6 +320,8 @@ enum AlbumError: Error {
     case timeout
     case serverError
     case unauthorized
+    // 하루 음악 생성 횟수를 모두 사용함
+    case dailyLimitExceeded
     case unknown
 }
 
