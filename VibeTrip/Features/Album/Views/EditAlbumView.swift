@@ -14,6 +14,7 @@ struct EditAlbumView: View {
 
     private enum Layout {
         static let headerHeight: CGFloat = 44
+        static let quotaGuideFontSize: CGFloat = 14
     }
 
     private enum MusicRegenerationOption: String, CaseIterable, Identifiable {
@@ -69,6 +70,11 @@ struct EditAlbumView: View {
         displayedGenres.map { GenreDescriptionModel(genre: $0, description: $0.descriptionText(for: viewModel.lyricsOption)) }
     }
 
+    // 재생성을 선택했을 때 표시할 남은 횟수 안내
+    private var regenerationGuide: String? {
+        viewModel.regenerateMusic ? viewModel.musicQuota?.remainingGuide : nil
+    }
+
     // 여행기간 표시 텍스트
     private var formattedDateRange: String {
         guard viewModel.hasDateSelected else { return "" }
@@ -105,10 +111,18 @@ struct EditAlbumView: View {
                                     options: MusicRegenerationOption.allCases,
                                     title: { $0.title },
                                     selection: viewModel.regenerateMusic ? .regenerate : .doNotRegenerate,
-                                    onSelect: { viewModel.regenerateMusic = ($0 == .regenerate) }
+                                    onSelect: { viewModel.selectRegenerateMusic($0 == .regenerate) }
                                 )
+
+                                // 재생성 선택 시 오늘 남은 횟수 안내
+                                if let guide = regenerationGuide {
+                                    Text(guide)
+                                        .font(Font.setPretendard(weight: .medium, size: Layout.quotaGuideFontSize))
+                                        .foregroundStyle(Color("appPrimary/500"))
+                                }
                             }
-                            .padding(.bottom, -12)
+                            // 안내 문구가 있으면 다음 섹션과 기본 간격 유지
+                            .padding(.bottom, regenerationGuide == nil ? -12 : 0)
 
                             // MARK: - 사진
                             VStack(alignment: .leading, spacing: 8) {
@@ -415,6 +429,18 @@ struct EditAlbumView: View {
                 )
             }
         }
+        // 횟수 초과로 앨범 정보만 저장된 경우 안내
+        .overlay {
+            if viewModel.isMetadataOnlySavedAlertPresented {
+                ExitPopupView(
+                    title: "앨범 정보만 저장했어요",
+                    message: "\(MusicQuota.exhaustedTitle).\n\(MusicQuota.resetGuide)",
+                    onCancel: {},
+                    onConfirm: { viewModel.confirmMetadataOnlySaved() },
+                    cancelTitle: nil
+                )
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
             guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else {
                 return
@@ -425,6 +451,7 @@ struct EditAlbumView: View {
             keyboardHeight = 0
         }
         .task { await viewModel.load() }
+        .task { await viewModel.loadMusicQuota() }
         // 앨범 수정 화면 진입 추적
         .trackScreen("AlbumEdit")
     }
