@@ -5,14 +5,6 @@
 
 import SwiftUI
 
-// MARK: - ReportReason
-
-enum ReportReason: String, CaseIterable {
-    case inappropriateLyrics = "부적절하거나 불쾌한 가사"
-    case copyrightViolation  = "저작권 침해 의심"
-    case etc                 = "기타"
-}
-
 // MARK: - ReportBottomSheetView
 
 struct ReportBottomSheetView: View {
@@ -25,22 +17,27 @@ struct ReportBottomSheetView: View {
     @State private var selectedReason: ReportReason = .inappropriateLyrics
 
     private enum Layout {
+        static let sheetHeight: CGFloat        = 364
         static let horizontalPadding: CGFloat  = 20
-        static let topPadding: CGFloat         = 21
-        static let titleBodySpacing: CGFloat   = 13
-        static let bodyOptionsSpacing: CGFloat = 20
-        static let optionSpacing: CGFloat      = 12
-        static let radioSize: CGFloat          = 16
-        static let radioDotSize: CGFloat       = 8
+        static let topPadding: CGFloat         = 28
+        static let titleBodySpacing: CGFloat   = 12
+        static let bodyLineSpacing: CGFloat    = 4
+        static let bodyMinimumScale: CGFloat   = 0.85
+        static let bodyOptionsSpacing: CGFloat = 16
+        static let optionRowHeight: CGFloat    = 44
+        static let radioTextSpacing: CGFloat   = 10
+        static let radioSize: CGFloat          = 20
+        static let radioDotSize: CGFloat       = 10
         static let radioStrokeWidth: CGFloat   = 1.5
-        static let closeButtonSize: CGFloat    = 15
-        static let buttonVerticalPadding: CGFloat = 12
+        static let closeIconSize: CGFloat      = 18
+        static let closeTouchSize: CGFloat     = 44
+        static let buttonHeight: CGFloat       = 52
         static let buttonCornerRadius: CGFloat = 12
-        static let bottomPadding: CGFloat      = 8
-        static let titleFontSize: CGFloat      = 20
-        static let bodyFontSize: CGFloat       = 14
-        static let optionFontSize: CGFloat     = 14
-        static let buttonFontSize: CGFloat     = 16
+        static let bottomPadding: CGFloat      = 16
+        static let titleFontSize: CGFloat      = 22
+        static let bodyFontSize: CGFloat       = 16
+        static let optionFontSize: CGFloat     = 16
+        static let buttonFontSize: CGFloat     = 18
     }
 
     var body: some View {
@@ -58,10 +55,14 @@ struct ReportBottomSheetView: View {
                     isPresented = false
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: Layout.closeButtonSize, weight: .medium))
+                        .font(.system(size: Layout.closeIconSize, weight: .medium))
                         .foregroundStyle(Color.text)
-                        .frame(width: Layout.closeButtonSize, height: Layout.closeButtonSize)
+                        // 아이콘 위치는 여백에 맞추고 터치 영역만 확장
+                        .frame(width: Layout.closeIconSize, height: Layout.closeIconSize)
+                        .padding((Layout.closeTouchSize - Layout.closeIconSize) / 2)
+                        .contentShape(Rectangle())
                 }
+                .padding(-(Layout.closeTouchSize - Layout.closeIconSize) / 2)
             }
             .padding(.top, Layout.topPadding)
 
@@ -71,12 +72,15 @@ struct ReportBottomSheetView: View {
             Text("신고하신 내용은 리트립 팀에서 신속하고 꼼꼼하게 검토하여\n안전한 서비스 환경을 만드는 데 반영하겠습니다.")
                 .font(Font.setPretendard(weight: .regular, size: Layout.bodyFontSize))
                 .foregroundStyle(Color.text)
-                .lineSpacing(4)
+                .lineSpacing(Layout.bodyLineSpacing)
+                // 폭이 좁은 기기에서도 두 줄 유지
+                .lineLimit(2)
+                .minimumScaleFactor(Layout.bodyMinimumScale)
 
             Spacer().frame(height: Layout.bodyOptionsSpacing)
 
             // 라디오 버튼 목록
-            VStack(alignment: .leading, spacing: Layout.optionSpacing) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     radioButton(for: reason)
                 }
@@ -92,7 +96,7 @@ struct ReportBottomSheetView: View {
                     .font(Font.setPretendard(weight: .semiBold, size: Layout.buttonFontSize))
                     .foregroundStyle(Color(red: 0.98, green: 0.98, blue: 0.98))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, Layout.buttonVerticalPadding)
+                    .frame(height: Layout.buttonHeight)
             }
             .background(Color("appPrimary/500"))
             .cornerRadius(Layout.buttonCornerRadius)
@@ -100,6 +104,8 @@ struct ReportBottomSheetView: View {
         }
         .padding(.horizontal, Layout.horizontalPadding)
         .background(Color.white)
+        .presentationDetents([.height(Layout.sheetHeight)])
+        .presentationDragIndicator(.hidden)
     }
 
     // MARK: - 라디오 버튼 항목
@@ -108,13 +114,13 @@ struct ReportBottomSheetView: View {
     private func radioButton(for reason: ReportReason) -> some View {
         let isSelected = selectedReason == reason
 
-        HStack(spacing: 8) {
+        HStack(spacing: Layout.radioTextSpacing) {
             // 라디오 서클
             ZStack {
                 Circle()
                     .stroke(
                         isSelected ? Color("appPrimary/500") : Color("GrayScale/300"),
-                        lineWidth: 1
+                        lineWidth: Layout.radioStrokeWidth
                     )
                     .frame(width: Layout.radioSize, height: Layout.radioSize)
                 if isSelected {
@@ -124,10 +130,11 @@ struct ReportBottomSheetView: View {
                 }
             }
 
-            Text(reason.rawValue)
+            Text(reason.title)
                 .font(Font.setPretendard(weight: .regular, size: Layout.optionFontSize))
                 .foregroundStyle(Color.text)
         }
+        .frame(maxWidth: .infinity, minHeight: Layout.optionRowHeight, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture {
             selectedReason = reason
@@ -139,7 +146,6 @@ struct ReportBottomSheetView: View {
 
 #Preview("기본") {
     ReportBottomSheetView(isPresented: .constant(true), onConfirm: { _ in })
-        .presentationDetents([.height(320)])
 }
 
 #Preview("선택됨") {
@@ -149,8 +155,6 @@ struct ReportBottomSheetView: View {
             Text("")
                 .sheet(isPresented: $isPresented) {
                     ReportBottomSheetView(isPresented: $isPresented, onConfirm: { _ in })
-                        .presentationDetents([.height(320)])
-                        .presentationDragIndicator(.hidden)
                 }
         }
     }

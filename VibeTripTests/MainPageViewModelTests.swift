@@ -41,6 +41,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws { fatalError("미사용") }
     func deleteAlbum(albumId: String) async throws { fatalError("미사용") }
     func deleteAlbumLog(albumId: String, albumLogId: Int) async throws { fatalError("미사용") }
+    func reportMusic(albumId: Int, reason: ReportReason) async throws { fatalError("미사용") }
     func saveLog(request: AlbumLogRequest) async throws { fatalError("미사용") }
     func updateLog(request: AlbumLogUpdateRequest) async throws { fatalError("미사용") }
     func fetchAlbum(albumId: Int) async throws -> AlbumDetail {
@@ -100,6 +101,7 @@ private final class PollingStubAlbumService: AlbumServiceProtocol {
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws { fatalError("미사용") }
     func deleteAlbum(albumId: String) async throws { fatalError("미사용") }
     func deleteAlbumLog(albumId: String, albumLogId: Int) async throws { fatalError("미사용") }
+    func reportMusic(albumId: Int, reason: ReportReason) async throws { fatalError("미사용") }
     func saveLog(request: AlbumLogRequest) async throws { fatalError("미사용") }
     func updateLog(request: AlbumLogUpdateRequest) async throws { fatalError("미사용") }
 }

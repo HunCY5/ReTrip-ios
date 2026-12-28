@@ -33,6 +33,8 @@ protocol AlbumServiceProtocol {
     func fetchAlbum(albumId: Int) async throws -> AlbumDetail
     /// 앨범 로그 삭제
     func deleteAlbumLog(albumId: String, albumLogId: Int) async throws
+    /// AI 음악 신고
+    func reportMusic(albumId: Int, reason: ReportReason) async throws
 }
 
 // MARK: - AlbumCreateRequest / AlbumCreateResponse
@@ -72,6 +74,7 @@ final class AlbumService: AlbumServiceProtocol {
 
     private enum EdgeFunction {
         static let generateMusic = "generate-music"
+        static let reportMusic = "report-music"
     }
 
     // 가사 없는 음악의 보컬 성별 값 (DB vocal_gender "N")
@@ -426,6 +429,16 @@ final class AlbumService: AlbumServiceProtocol {
         await storage.removeFiles(bucket: .logImages, paths: files.albumLogImage.map(\.imagePath))
     }
 
+    // 신고 저장 (가사와 음악 파일 경로는 서버가 신고 시점 기준으로 함께 보관)
+    // - 본인 앨범이 아니거나 신고할 음악이 없으면 서버에서 거절
+    func reportMusic(albumId: Int, reason: ReportReason) async throws {
+        let payload = ReportMusicPayload(albumId: albumId, reason: reason.serverValue)
+        try await supabase.functions.invoke(
+            EdgeFunction.reportMusic,
+            options: FunctionInvokeOptions(body: payload)
+        )
+    }
+
     // 서버 요구 날짜 포맷
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -593,6 +606,19 @@ private extension VocalGender {
         case "M": self = .male
         case "F": self = .female
         default: return nil
+        }
+    }
+}
+
+// MARK: - ReportReason + Server Value
+
+private extension ReportReason {
+    // 신고 사유 -> DB 값 (music_report_reason)
+    var serverValue: String {
+        switch self {
+        case .inappropriateLyrics: return "INAPPROPRIATE_LYRICS"
+        case .copyrightViolation:  return "COPYRIGHT"
+        case .etc:                 return "ETC"
         }
     }
 }
@@ -766,6 +792,12 @@ private nonisolated struct GenerateMusicPayload: Encodable {
     let vocalGender: String
 }
 
+// AI 음악 신고 함수 요청 본문 (report-music)
+private nonisolated struct ReportMusicPayload: Encodable {
+    let albumId: Int
+    let reason: String
+}
+
 // 앨범 정보 수정 (커버 미변경 시 coverImagePath 생략)
 private nonisolated struct AlbumUpdatePayload: Encodable {
     let title: String
@@ -893,6 +925,11 @@ final class MockAlbumService: AlbumServiceProtocol {
     }
 
     func deleteAlbumLog(albumId: String, albumLogId: Int) async throws {
+        try await Task.sleep(nanoseconds: delay)
+        if let error = simulatedError { throw error }
+    }
+
+    func reportMusic(albumId: Int, reason: ReportReason) async throws {
         try await Task.sleep(nanoseconds: delay)
         if let error = simulatedError { throw error }
     }

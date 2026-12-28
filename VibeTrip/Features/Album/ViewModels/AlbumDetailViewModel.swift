@@ -11,6 +11,19 @@ import Combine
 // MARK: - AlbumDetailViewModel
 
 @MainActor final class AlbumDetailViewModel: ObservableObject {
+
+    // AI 음악 신고 결과 (결과별 안내 문구 포함)
+    enum ReportResult {
+        case succeeded
+        case failed
+
+        var message: String {
+            switch self {
+            case .succeeded: return "신고처리가 완료되었습니다."
+            case .failed:    return "신고에 실패했습니다."
+            }
+        }
+    }
     
     @Published private(set) var logs: [AlbumLogEntry] = []
     @Published private(set) var isLoading: Bool = false
@@ -29,6 +42,9 @@ import Combine
     @Published private(set) var downloadedMusicFileURL: URL? = nil  // 공유 시트 트리거
     @Published private(set) var isStorageFull: Bool = false
     @Published private(set) var awaitingImageLogIds: Set<Int> = []  // 방금 저장한 로그 중 이미지 응답이 아직 비어 있는 id 모음 -> 카드 이미지 영역을 스켈레톤으로 표시
+
+    @Published private(set) var isReporting: Bool = false
+    @Published private(set) var reportResult: ReportResult? = nil   // 신고 결과 토스트 트리거
 
     private let albumId: String
     private let albumIdInt: Int    // Int 변환값, init에서 1회만 처리
@@ -197,6 +213,30 @@ import Combine
         } catch {
             deleteAlbumToastMessage = "앨범 삭제에 실패했습니다."
         }
+    }
+    
+    // 신고 가능 여부: 신고할 음악이 있고 저장 중인 신고가 없을 때
+    var canReportMusic: Bool {
+        isMusicUrlReady && !isReporting
+    }
+    
+    // AI 음악 신고: 저장이 끝난 뒤 결과를 전달 (저장 중 중복 요청은 무시)
+    func reportMusic(reason: ReportReason) async {
+        guard canReportMusic else { return }
+        isReporting = true
+        reportResult = nil
+        defer { isReporting = false }
+        do {
+            try await service.reportMusic(albumId: albumIdInt, reason: reason)
+            reportResult = .succeeded
+        } catch {
+            reportResult = .failed
+        }
+    }
+    
+    // 신고 결과 토스트 표시 후 초기화
+    func consumeReportResult() {
+        reportResult = nil
     }
     
     // 로그 삭제 확인 팝업 표시 요청 (대상 id 보관)

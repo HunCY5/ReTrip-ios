@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import MessageUI
 import Combine
 import UIKit
 import UserNotifications
@@ -22,8 +21,9 @@ import FirebaseMessaging
     @Published private(set) var isNotificationEnabled: Bool
     @Published private(set) var isAnalyticsCollectionEnabled: Bool
     @Published var isWithdrawalAlertPresented: Bool = false
-    @Published var isMailPresented: Bool = false
+    @Published var isInquiryPresented: Bool = false
     @Published private(set) var toastMessage: String?
+    @Published private(set) var toastIconName: String = ToastIcon.notice
     @Published private(set) var isLoading: Bool = false
     
     // MARK: - Properties
@@ -45,6 +45,11 @@ import FirebaseMessaging
     
     private enum Constants {
         static let notificationKey = "isNotificationEnabled"
+    }
+
+    private enum ToastIcon {
+        static let notice = "exclamationmark.circle"
+        static let success = "checkmark.circle"
     }
     
     // MARK: - Init
@@ -185,16 +190,21 @@ import FirebaseMessaging
         appState.isLoggedIn = false
     }
     
-    func showMailSheet() {
-        // 메일 앱 설정 여부 확인 후 문의하기 시트 표시
-        guard MFMailComposeViewController.canSendMail() else {
-            showToast("메일 앱이 설정되어 있지 않아요.")
-            return
-        }
-        isMailPresented = true
+    func showInquiry() {
+        isInquiryPresented = true
+    }
+    
+    // 문의 전송 성공 시 접수 안내
+    func handleInquirySent() {
+        showToast("문의가 접수되었어요.", iconName: ToastIcon.success)
     }
     
     func showToast(_ message: String) {
+        showToast(message, iconName: ToastIcon.notice)
+    }
+    
+    private func showToast(_ message: String, iconName: String) {
+        toastIconName = iconName
         toastMessage = message
     }
     
