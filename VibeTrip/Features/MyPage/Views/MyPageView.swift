@@ -41,8 +41,6 @@ struct MyPageView: View {
         static let settingsTopPadding: CGFloat = 40
         static let sectionHeaderBottomPadding: CGFloat = 10
         static let contentBottomPadding: CGFloat = tabBarHeight + 52
-        static let supportEmail = "vibetrip26@gmail.com"
-        static let mailSubject = "[RETRIP 문의]"
     }
     
     var body: some View {
@@ -71,7 +69,7 @@ struct MyPageView: View {
 
             // 화면 하단 피드백 토스트
             if let message = viewModel.toastMessage {
-                AppToastView(message: message)
+                AppToastView(message: message, systemImageName: viewModel.toastIconName)
                     .padding(.bottom, Constants.toastBottomPadding)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .onAppear {
@@ -112,13 +110,12 @@ struct MyPageView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: viewModel.isWithdrawalAlertPresented)
-        .sheet(isPresented: $viewModel.isMailPresented) {
-            MailComposeView(
-                toRecipients: [Constants.supportEmail],
-                subject: Constants.mailSubject,
-                onDismiss: { viewModel.isMailPresented = false }
+        // 문의 작성 화면
+        .fullScreenCover(isPresented: $viewModel.isInquiryPresented) {
+            InquiryView(
+                memberEmail: viewModel.userProfile?.email,
+                onSent: { viewModel.handleInquirySent() }
             )
-            .ignoresSafeArea()
         }
         .sheet(item: $safariItem) { item in
             SafariView(url: item.url)
@@ -275,7 +272,7 @@ struct MyPageView: View {
                 safariItem = SafariItem(url: PolicyLink.openSource)
             }
             menuRow(title: "문의하기") {
-                viewModel.showMailSheet()
+                viewModel.showInquiry()
             }
             .frame(height: Constants.rowHeight)
         }
