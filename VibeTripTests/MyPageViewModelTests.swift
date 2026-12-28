@@ -60,6 +60,19 @@ final class MyPageViewModelTests: XCTestCase {
         super.tearDown()
     }
 
+    // 문의하기 선택 -> 문의 화면 표시, 접수되면 체크 아이콘으로 안내
+    func test_inquiry_presentsAndShowsSentToast() async {
+        sut.showInquiry()
+        XCTAssertTrue(sut.isInquiryPresented)
+
+        sut.handleInquirySent()
+        XCTAssertEqual(sut.toastMessage, "문의가 접수되었어요.")
+        XCTAssertEqual(sut.toastIconName, "checkmark.circle")
+
+        sut.showToast("다른 안내")
+        XCTAssertEqual(sut.toastIconName, "exclamationmark.circle")
+    }
+
     // 프로필 조회 성공 시 userProfile, albumCount, logCount 정상 설정
     func test_loadProfile_success() async {
         await sut.loadProfile()
