@@ -278,8 +278,6 @@ struct AlbumDetailView: View {
                 isReportSheetPresented = false
                 Task { await logViewModel.reportMusic(reason: reason) }
             }
-            .presentationDetents([.height(286)])
-            .presentationDragIndicator(.hidden)
         }
         .task {
             async let logs: () = logViewModel.loadInitialLogs()
