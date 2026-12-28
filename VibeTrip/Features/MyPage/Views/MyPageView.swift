@@ -28,6 +28,7 @@ struct MyPageView: View {
     
     private enum Constants {
         static let avatarSize: CGFloat = 120
+        static let quotaBadgeTopPadding: CGFloat = 4
         static let avatarBackgroundColor = Color(red: 0.92, green: 0.92, blue: 0.98)
         static let avatarSymbolColor = Color(red: 0.67, green: 0.68, blue: 0.93)
         static let headerHeight: CGFloat = 44
@@ -85,11 +86,14 @@ struct MyPageView: View {
                 await viewModel.syncNotificationStatus()
                 await viewModel.loadProfile()
             }
+            Task { await viewModel.loadMusicQuota() }
         }
         // 설정에서 알림 권한 변경 후 앱 복귀 시 토글 상태 재동기화
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
             Task { await viewModel.syncNotificationStatus() }
+            // 자정이 지났거나 다른 기기에서 사용한 횟수 반영
+            Task { await viewModel.loadMusicQuota() }
         }
         .overlay {
             // 회원탈퇴 확인 팝업
@@ -146,6 +150,10 @@ struct MyPageView: View {
                     Text(email)
                         .font(Font.setPretendard(weight: .regular, size: 14))
                         .foregroundStyle(Color("GrayScale/400"))
+                }
+                if let quota = viewModel.musicQuota {
+                    MusicQuotaBadge(quota: quota)
+                        .padding(.top, Constants.quotaBadgeTopPadding)
                 }
             }
         }

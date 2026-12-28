@@ -18,6 +18,8 @@ import FirebaseMessaging
     @Published private(set) var userProfile: UserProfile?
     @Published private(set) var albumCount: Int = 0
     @Published private(set) var logCount: Int = 0
+    // 오늘 음악 생성 횟수 (조회 전이거나 실패하면 nil -> 배지 미표시)
+    @Published private(set) var musicQuota: MusicQuota?
     @Published private(set) var isNotificationEnabled: Bool
     @Published private(set) var isAnalyticsCollectionEnabled: Bool
     @Published var isWithdrawalAlertPresented: Bool = false
@@ -33,6 +35,7 @@ import FirebaseMessaging
     // MARK: - Private
 
     private let userService: UserServiceProtocol
+    private let quotaService: MusicQuotaServiceProtocol
     private let sessionAuthService: SessionAuthServiceProtocol
     // 탈퇴 시 Apple 재인증·카카오 연결 끊기
     private let appleAuthService: AppleAuthServiceProtocol
@@ -57,6 +60,7 @@ import FirebaseMessaging
     // nonisolated: SwiftUI @StateObject가 nonisolated context에서 생성 가능하도록
     nonisolated init(
         userService: UserServiceProtocol = UserService(),
+        quotaService: MusicQuotaServiceProtocol = MusicQuotaService(),
         sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService(),
         appleAuthService: AppleAuthServiceProtocol = AppleAuthService(),
         kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService(),
@@ -65,6 +69,7 @@ import FirebaseMessaging
         analyticsCollectionSetting: AnalyticsCollectionSetting = AnalyticsCollectionSetting()
     ) {
         self.userService = userService
+        self.quotaService = quotaService
         self.sessionAuthService = sessionAuthService
         self.appleAuthService = appleAuthService
         self.kakaoAuthService = kakaoAuthService
@@ -91,6 +96,11 @@ import FirebaseMessaging
         } catch {
             showToast("프로필을 불러오지 못했어요.")
         }
+    }
+
+    // 오늘 음악 생성 횟수 조회 (실패해도 오류 안내 없이 배지만 숨김)
+    func loadMusicQuota() async {
+        musicQuota = try? await quotaService.fetchQuota()
     }
 
     // 실제 시스템 권한 상태와 토글 동기화
