@@ -2,6 +2,7 @@
 // - 로그인한 회원의 앨범인지 확인 후 음악 상태를 생성 중으로 저장하고 바로 응답
 // - 이후 백그라운드에서 커버 사진 분석(Gemini) -> Suno 생성 요청 -> 작업 식별자·가사·제목 저장
 // - 생성 중인 앨범에 다시 요청하면 거절해 Suno 요청이 중복되지 않게 함
+// - 하루 생성 횟수를 모두 사용한 회원의 요청은 거절 (횟수 확인과 차감은 DB 함수에서 한 번에 처리)
 // - 백그라운드 처리 중 실패하면 음악 상태를 실패로 반영
 // - 처음 생성이면 생성 중 알림, 백그라운드 처리 실패 시 실패 알림 발송 (재생성 시작은 알림 없음)
 
@@ -21,14 +22,13 @@ import {
 } from "../_shared/supabase.ts";
 import { isMemberFilePath } from "../_shared/storagePath.ts";
 import { parseGenerateMusicRequest } from "./request.ts";
+import { startMusicCreation, startRejection } from "./start.ts";
 
 // Supabase Edge Runtime 제공: 응답 후에도 작업이 끝날 때까지 함수 실행 유지
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const COVERS_BUCKET = "covers";
 const DEFAULT_IMAGE_MIME_TYPE = "image/jpeg";
-// Postgres unique 제약 위반 (같은 앨범 음악 행 동시 생성)
-const UNIQUE_VIOLATION_CODE = "23505";
 
 const MusicStatus = {
   creating: "CREATING",
@@ -103,20 +103,15 @@ Deno.serve(async (req) => {
   }
 
   const admin = createAdminClient();
-  const started = await markMusicCreating(
+  const started = await startMusicCreation(
     admin,
-    album,
+    { albumId: album.id, memberId: album.member_id },
     request.genre,
     request.vocalGender,
   );
-  if (started === "conflict") {
-    return errorResponse(HttpStatus.conflict, "Music is already being created");
-  }
-  if (started === "error") {
-    return errorResponse(
-      HttpStatus.internalServerError,
-      "Failed to start music generation",
-    );
+  const rejection = startRejection(started);
+  if (rejection) {
+    return rejection;
   }
 
   EdgeRuntime.waitUntil(
@@ -140,64 +135,6 @@ Deno.serve(async (req) => {
   );
   return jsonResponse(HttpStatus.accepted, { albumId: album.id });
 });
-
-// MARK: - Start
-
-// 음악 상태를 생성 중으로 저장
-// - 처음 생성이면 행 추가(created), 재생성이면 기존 행 갱신(regenerated) (이전 음악 파일 경로는 완료 시 정리하도록 유지)
-// - 이미 생성 중이면 conflict
-async function markMusicCreating(
-  admin: SupabaseClient,
-  album: AlbumRow,
-  genre: Genre,
-  vocalGender: VocalGender,
-): Promise<"created" | "regenerated" | "conflict" | "error"> {
-  const values = {
-    genre,
-    with_lyrics: hasLyrics(genre),
-    vocal_gender: vocalGender,
-    status: MusicStatus.creating,
-    task_id: null,
-    lyrics: null,
-  };
-
-  const { data: existing, error: lookupError } = await admin
-    .from("album_music")
-    .select("id")
-    .eq("album_id", album.id)
-    .maybeSingle();
-  if (lookupError) {
-    console.error("[generate-music] music lookup failed", lookupError);
-    return "error";
-  }
-
-  if (!existing) {
-    const { error } = await admin
-      .from("album_music")
-      .insert({ album_id: album.id, member_id: album.member_id, ...values });
-    if (error?.code === UNIQUE_VIOLATION_CODE) {
-      return "conflict";
-    }
-    if (error) {
-      console.error("[generate-music] music insert failed", error);
-      return "error";
-    }
-    return "created";
-  }
-
-  // 생성 중이 아닌 행만 갱신해 동시 요청 중 하나만 시작되게 함
-  const { data: updated, error } = await admin
-    .from("album_music")
-    .update(values)
-    .eq("album_id", album.id)
-    .neq("status", MusicStatus.creating)
-    .select("id");
-  if (error) {
-    console.error("[generate-music] music update failed", error);
-    return "error";
-  }
-  return updated.length > 0 ? "regenerated" : "conflict";
-}
 
 // MARK: - Background
 
