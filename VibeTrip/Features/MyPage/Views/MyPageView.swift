@@ -213,14 +213,6 @@ struct MyPageView: View {
                     set: { viewModel.setNotificationEnabled($0) }
                 )
             )
-            // 사용 통계 수집 Toggle
-            toggleRow(
-                title: "사용 통계 수집",
-                isOn: Binding(
-                    get: { viewModel.isAnalyticsCollectionEnabled },
-                    set: { viewModel.setAnalyticsCollectionEnabled($0) }
-                )
-            )
             
             // 앱 버전
             HStack {
