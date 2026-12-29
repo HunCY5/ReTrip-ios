@@ -81,6 +81,12 @@ final class EditAlbumViewModel: ObservableObject {
         || commentary != originalCommentary
     }
 
+    // 앨범 제목 최대 글자 수
+    // - 다른 언어로 만든 긴 제목이 화면을 여는 것만으로 잘리지 않도록 저장된 제목 길이까지 허용
+    var maxTitleLength: Int {
+        max(AppLanguage.current.albumTitleMaxLength, originalTitle.count)
+    }
+
     var isValid: Bool {
         let hasPhoto = selectedImage != nil || coverImageUrl != nil
         let hasTitle = !albumTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

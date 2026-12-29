@@ -29,4 +29,12 @@ nonisolated enum AppLanguage: String, CaseIterable {
         case .english: return Locale(identifier: "en_US")
         }
     }
+
+    // 앨범 제목 최대 글자 수 (서버가 만드는 제목과 같은 기준)
+    var albumTitleMaxLength: Int {
+        switch self {
+        case .korean:  return 15
+        case .english: return 30
+        }
+    }
 }

@@ -7,12 +7,11 @@ import {
   type ImageAnalysisInput,
   renderImageAnalysisPrompt,
 } from "./imageAnalysisPrompt.ts";
+import { type Language, MAX_TITLE_LENGTHS } from "./language.ts";
 
 const GEMINI_API_BASE_URL =
   "https://generativelanguage.googleapis.com/v1beta/models";
 const JSON_MIME_TYPE = "application/json";
-// DB album.title 길이 제한과 같은 값
-const MAX_TITLE_LENGTH = 15;
 // 응답이 오지 않으면 실패로 처리해 음악 상태가 생성 중에 머물지 않게 함
 const REQUEST_TIMEOUT_MS = 60_000;
 
@@ -56,8 +55,11 @@ export function buildGeminiRequest(
 
 // 응답 본문 -> 분석 결과
 // - 응답 텍스트가 코드 블록으로 감싸져 와도 JSON만 꺼내서 해석
-// - 제목은 DB 길이 제한에 맞춰 자름
-export function parseImageAnalysis(response: unknown): ImageAnalysis {
+// - 제목은 언어별 최대 길이에 맞춰 자름
+export function parseImageAnalysis(
+  response: unknown,
+  language: Language,
+): ImageAnalysis {
   const text = extractText(response);
   const parsed = JSON.parse(stripCodeFence(text)) as Record<string, unknown>;
 
@@ -66,7 +68,7 @@ export function parseImageAnalysis(response: unknown): ImageAnalysis {
   const lyrics = requireText(parsed.lyrics, "lyrics");
 
   return {
-    title: Array.from(title).slice(0, MAX_TITLE_LENGTH).join(""),
+    title: limitTitle(title, language),
     musicStyle,
     lyrics,
   };
@@ -95,10 +97,25 @@ export async function analyzeCoverImage(
   if (!response.ok) {
     throw new Error(`Gemini request failed: ${response.status}`);
   }
-  return parseImageAnalysis(await response.json());
+  return parseImageAnalysis(await response.json(), input.language);
 }
 
 // MARK: - Private
+
+// 영어 제목은 단어 중간에서 끊기지 않게 마지막 단어 앞에서 자름
+function limitTitle(title: string, language: Language): string {
+  const characters = Array.from(title);
+  const maxLength = MAX_TITLE_LENGTHS[language];
+  if (characters.length <= maxLength) {
+    return title;
+  }
+  const limited = characters.slice(0, maxLength).join("");
+  const lastSpace = limited.lastIndexOf(" ");
+  const endsAtWord = characters[maxLength] === " ";
+  return language === "en" && !endsAtWord && lastSpace > 0
+    ? limited.slice(0, lastSpace)
+    : limited.trimEnd();
+}
 
 function extractText(response: unknown): string {
   const candidates = (response as { candidates?: unknown })?.candidates;

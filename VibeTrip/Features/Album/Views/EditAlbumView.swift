@@ -17,11 +17,6 @@ struct EditAlbumView: View {
         static let quotaGuideFontSize: CGFloat = 14
     }
 
-    private enum Constants {
-        // 앨범 제목 최대 글자 수
-        static let maxTitleLength = 15
-    }
-
     private enum MusicRegenerationOption: String, CaseIterable, Identifiable {
         case regenerate
         case doNotRegenerate
@@ -141,7 +136,7 @@ struct EditAlbumView: View {
 
                             // MARK: - 앨범 제목 (UI 표시용, 서버 미전송)
                             VStack(alignment: .leading, spacing: 8) {
-                                sectionHeader(title: String(localized: "앨범 제목"), subtitle: String(localized: "필수 입력 (최대 \(Constants.maxTitleLength)자)"), isRequired: true)
+                                sectionHeader(title: String(localized: "앨범 제목"), subtitle: String(localized: "필수 입력 (최대 \(viewModel.maxTitleLength)자)"), isRequired: true)
 
                                 TextField("앨범 제목을 입력해주세요.", text: $viewModel.albumTitle)
                                     .font(Font.setPretendard(weight: .regular, size: 14))
@@ -153,10 +148,10 @@ struct EditAlbumView: View {
                                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color("GrayScale/100"), lineWidth: 1))
                                     .appShadow(.buttonTextField)
                                     .onChange(of: viewModel.albumTitle) { _, newValue in
-                                        let limited = String(newValue.prefix(Constants.maxTitleLength))
+                                        let limited = String(newValue.prefix(viewModel.maxTitleLength))
                                         if newValue != limited {
                                             viewModel.albumTitle = limited
-                                            viewModel.toastMessage = String(localized: "앨범 제목은 \(Constants.maxTitleLength)자까지만 쓸 수 있어요.")
+                                            viewModel.toastMessage = String(localized: "앨범 제목은 \(viewModel.maxTitleLength)자까지만 쓸 수 있어요.")
                                         }
                                     }
                             }

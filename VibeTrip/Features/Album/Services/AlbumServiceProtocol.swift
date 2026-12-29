@@ -468,7 +468,8 @@ final class AlbumService: AlbumServiceProtocol {
         let payload = GenerateMusicPayload(
             albumId: albumId,
             genre: genre.serverValue(for: lyricsOption),
-            vocalGender: vocalGender?.serverValue ?? Self.noVocalServerValue
+            vocalGender: vocalGender?.serverValue ?? Self.noVocalServerValue,
+            language: AppLanguage.current.rawValue
         )
         do {
             try await supabase.functions.invoke(
@@ -803,6 +804,8 @@ private nonisolated struct GenerateMusicPayload: Encodable {
     let albumId: Int
     let genre: String
     let vocalGender: String
+    // 앨범 제목과 가사를 만들 언어
+    let language: String
 }
 
 // AI 음악 신고 함수 요청 본문 (report-music)
