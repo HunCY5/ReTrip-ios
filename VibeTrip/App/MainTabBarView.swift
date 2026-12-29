@@ -41,10 +41,10 @@ enum AppTab: Int, CaseIterable {
     // 탭 레이블 텍스트
     var label: String {
         switch self {
-        case .home:         return "홈"
-        case .makeAlbum:    return "앨범 만들기"
-        case .notification: return "알림"
-        case .myPage:       return "마이페이지"
+        case .home:         return String(localized: "홈")
+        case .makeAlbum:    return String(localized: "앨범 만들기")
+        case .notification: return String(localized: "알림")
+        case .myPage:       return String(localized: "마이페이지")
         }
     }
 }
@@ -56,8 +56,8 @@ struct MainTabBarView: View {
     private enum Constants {
         static let hideLoadingToastBottomPadding: CGFloat = 88
         static let hideLoadingToastAnimationDuration: Double = 3.0
-        static let deletedAlbumToastMessage = "이미 삭제된 앨범 입니다"
-        static let failedAlbumToastMessage = "음악 생성에 실패했어요. 다시 만들어 주세요."
+        static let deletedAlbumToastMessage = String(localized: "이미 삭제된 앨범 입니다")
+        static let failedAlbumToastMessage = String(localized: "음악 생성에 실패했어요. 다시 만들어 주세요.")
     }
 
     // 현재 선택된 탭 (기본값: 홈)
@@ -345,7 +345,7 @@ struct MainTabBarView: View {
                             isPresentingLoadingView = false
                             isPresentingMakeAlbum = false
                             hiddenLoadingToastIconName = "exclamationmark.circle"
-                            hiddenLoadingToastMessage = "앨범을 제작하고 있어요. 잠시만 기다려 주세요!"
+                            hiddenLoadingToastMessage = String(localized: "앨범을 제작하고 있어요. 잠시만 기다려 주세요!")
                         }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
                             withAnimation(.easeInOut(duration: 0.22)) {
@@ -429,7 +429,7 @@ struct MainTabBarView: View {
             isPresentingLoadingView = false
             isPresentingMakeAlbum = false
             hiddenLoadingToastIconName = "exclamationmark.circle"
-            hiddenLoadingToastMessage = "앨범 만들기를 취소했어요."
+            hiddenLoadingToastMessage = String(localized: "앨범 만들기를 취소했어요.")
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
             withAnimation(.easeInOut(duration: 0.22)) {
