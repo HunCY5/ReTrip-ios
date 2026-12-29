@@ -76,15 +76,15 @@ struct LoginView: View {
         .overlay {
             if case .retryPopup(let message) = viewModel.errorState {
                 ExitPopupView(
-                    title: "로그인 지연",
+                    title: String(localized: "로그인 지연"),
                     message: message,
                     onCancel: { viewModel.errorState = nil },
                     onConfirm: {
                         viewModel.errorState = nil
                         viewModel.retryLogin()
                     },
-                    confirmTitle: "다시 시도",
-                    cancelTitle: "나중에 하기"
+                    confirmTitle: String(localized: "다시 시도"),
+                    cancelTitle: String(localized: "나중에 하기")
                 )
                 .transition(.opacity)
             }
@@ -229,11 +229,11 @@ struct LoginView: View {
     // MARK: - Terms Caption
 
     private var captionAttributedText: AttributedString {
-        let prefix  = AttributedString("회원가입 시 RETRIP 서비스 필수 동의 항목인 \n")
-        var terms   = AttributedString("서비스 이용약관")
-        let and     = AttributedString("과 ")
-        var privacy = AttributedString("개인정보처리방침")
-        let suffix  = AttributedString("이 함께 적용됩니다.")
+        let prefix  = AttributedString(String(localized: "회원가입 시 RETRIP 서비스 필수 동의 항목인 \n"))
+        var terms   = AttributedString(String(localized: "서비스 이용약관"))
+        let and     = AttributedString(String(localized: "과 "))
+        var privacy = AttributedString(String(localized: "개인정보처리방침"))
+        let suffix  = AttributedString(String(localized: "이 함께 적용됩니다."))
         terms.link = PolicyLink.terms
         terms.underlineStyle = .single
         privacy.link = PolicyLink.privacy

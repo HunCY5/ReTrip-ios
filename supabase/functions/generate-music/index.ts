@@ -21,6 +21,7 @@ import {
   requireEnv,
 } from "../_shared/supabase.ts";
 import { isMemberFilePath } from "../_shared/storagePath.ts";
+import type { Language } from "../_shared/language.ts";
 import { parseGenerateMusicRequest } from "./request.ts";
 import { startMusicCreation, startRejection } from "./start.ts";
 
@@ -130,6 +131,7 @@ Deno.serve(async (req) => {
         album,
         request.genre,
         request.vocalGender,
+        request.language,
       );
     })(),
   );
@@ -144,6 +146,7 @@ async function generateMusic(
   album: AlbumRow,
   genre: Genre,
   vocalGender: VocalGender,
+  language: Language,
 ): Promise<void> {
   try {
     const cover = await downloadCover(admin, album.cover_image_path);
@@ -155,6 +158,7 @@ async function generateMusic(
         genre,
         vocalGender,
         comment: album.comment ?? "",
+        language,
       },
     );
     const taskId = await requestMusicGeneration(config.sunoApiKey, {

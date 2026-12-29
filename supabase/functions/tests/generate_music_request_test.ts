@@ -12,7 +12,7 @@ Deno.test("가사 포함 장르 + 보컬 성별 -> 요청 값 반환", () => {
       genre: "K_POP",
       vocalGender: "F",
     }),
-    { albumId: ALBUM_ID, genre: "K_POP", vocalGender: "F" },
+    { albumId: ALBUM_ID, genre: "K_POP", vocalGender: "F", language: "ko" },
   );
 });
 
@@ -23,7 +23,12 @@ Deno.test("연주곡 장르 + 보컬 없음 -> 요청 값 반환", () => {
       genre: "JAZZ_NO_VOCAL",
       vocalGender: "N",
     }),
-    { albumId: ALBUM_ID, genre: "JAZZ_NO_VOCAL", vocalGender: "N" },
+    {
+      albumId: ALBUM_ID,
+      genre: "JAZZ_NO_VOCAL",
+      vocalGender: "N",
+      language: "ko",
+    },
   );
 });
 
@@ -76,4 +81,19 @@ Deno.test("모르는 장르·보컬 값이거나 본문이 없음 -> null", () =
     null,
   );
   assertEquals(parseGenerateMusicRequest(null), null);
+});
+
+Deno.test("앱 언어: 영어만 영어, 없거나 알 수 없는 값은 한국어", () => {
+  const languageOf = (language: unknown) =>
+    parseGenerateMusicRequest({
+      albumId: ALBUM_ID,
+      genre: "POP",
+      vocalGender: "M",
+      language,
+    })?.language;
+
+  assertEquals(languageOf("en"), "en");
+  for (const language of ["ko", "ja", undefined, 1]) {
+    assertEquals(languageOf(language), "ko");
+  }
 });

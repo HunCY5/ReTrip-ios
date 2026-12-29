@@ -26,9 +26,9 @@ struct EditAlbumView: View {
         var title: String {
             switch self {
             case .regenerate:
-                return "재생성"
+                return String(localized: "재생성")
             case .doNotRegenerate:
-                return "재생성 하지않음"
+                return String(localized: "재생성 하지않음")
             }
         }
     }
@@ -61,8 +61,8 @@ struct EditAlbumView: View {
     // 장르 안내 헬퍼 텍스트
     private var genreHelperText: String {
         viewModel.lyricsOption == .include
-            ? "미선택 시 장르는 Pop으로 선택됩니다"
-            : "미선택 시 장르는 Lofi로 선택됩니다"
+            ? String(localized: "미선택 시 장르는 Pop으로 선택됩니다")
+            : String(localized: "미선택 시 장르는 Lofi로 선택됩니다")
     }
 
     // GenreDescriptionModalView에 전달할 장르 설명 데이터
@@ -105,7 +105,7 @@ struct EditAlbumView: View {
                         VStack(alignment: .leading, spacing: 20) {
                             // MARK: - 음악 재생성 여부
                             VStack(alignment: .leading, spacing: 8) {
-                                sectionHeader(title: "음악 재생성 여부", subtitle: "필수 선택", isRequired: true)
+                                sectionHeader(title: String(localized: "음악 재생성 여부"), subtitle: String(localized: "필수 선택"), isRequired: true)
 
                                 MakeAlbumSegmentedControl(
                                     options: MusicRegenerationOption.allCases,
@@ -126,7 +126,7 @@ struct EditAlbumView: View {
 
                             // MARK: - 사진
                             VStack(alignment: .leading, spacing: 8) {
-                                sectionHeader(title: "사진", subtitle: "필수 선택", isRequired: true)
+                                sectionHeader(title: String(localized: "사진"), subtitle: String(localized: "필수 선택"), isRequired: true)
 
                                 Button(action: { isPhotoPickerPresented = true }) {
                                     EditAlbumPhotoBox(image: viewModel.selectedImage, coverImageUrl: viewModel.coverImageUrl)
@@ -136,7 +136,7 @@ struct EditAlbumView: View {
 
                             // MARK: - 앨범 제목 (UI 표시용, 서버 미전송)
                             VStack(alignment: .leading, spacing: 8) {
-                                sectionHeader(title: "앨범 제목", subtitle: "필수 입력 (최대 15자)", isRequired: true)
+                                sectionHeader(title: String(localized: "앨범 제목"), subtitle: String(localized: "필수 입력 (최대 \(viewModel.maxTitleLength)자)"), isRequired: true)
 
                                 TextField("앨범 제목을 입력해주세요.", text: $viewModel.albumTitle)
                                     .font(Font.setPretendard(weight: .regular, size: 14))
@@ -148,17 +148,17 @@ struct EditAlbumView: View {
                                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color("GrayScale/100"), lineWidth: 1))
                                     .appShadow(.buttonTextField)
                                     .onChange(of: viewModel.albumTitle) { _, newValue in
-                                        let limited = String(newValue.prefix(15))
+                                        let limited = String(newValue.prefix(viewModel.maxTitleLength))
                                         if newValue != limited {
                                             viewModel.albumTitle = limited
-                                            viewModel.toastMessage = "앨범 제목은 15자까지만 쓸 수 있어요."
+                                            viewModel.toastMessage = String(localized: "앨범 제목은 \(viewModel.maxTitleLength)자까지만 쓸 수 있어요.")
                                         }
                                     }
                             }
 
                         // MARK: - 여행지
                         VStack(alignment: .leading, spacing: 8) {
-                            sectionHeader(title: "여행지", subtitle: "필수 입력 (최대 25자)", isRequired: true)
+                            sectionHeader(title: String(localized: "여행지"), subtitle: String(localized: "필수 입력 (최대 25자)"), isRequired: true)
 
                             TextField("여행지의 이름을 입력해주세요.", text: $viewModel.destination)
                                 .font(Font.setPretendard(weight: .regular, size: 14))
@@ -173,14 +173,14 @@ struct EditAlbumView: View {
                                     let limited = String(newValue.prefix(25))
                                     if newValue != limited {
                                         viewModel.destination = limited
-                                        viewModel.toastMessage = "여행지 이름은 25자까지만 쓸 수 있어요."
+                                        viewModel.toastMessage = String(localized: "여행지 이름은 25자까지만 쓸 수 있어요.")
                                     }
                                 }
                         }
 
                         // MARK: - 여행기간
                         VStack(alignment: .leading, spacing: 8) {
-                            sectionHeader(title: "여행기간", subtitle: "필수 입력", isRequired: true)
+                            sectionHeader(title: String(localized: "여행기간"), subtitle: String(localized: "필수 입력"), isRequired: true)
 
                             Button(action: {
                                 stagedStartDate = viewModel.startDate
@@ -190,7 +190,7 @@ struct EditAlbumView: View {
                                 HStack {
                                     Text(
                                         formattedDateRange.isEmpty
-                                        ? "여행 기간을 입력해주세요."
+                                        ? String(localized: "여행 기간을 입력해주세요.")
                                         : formattedDateRange
                                     )
                                     .font(Font.setPretendard(weight: .regular, size: 14))
@@ -215,7 +215,7 @@ struct EditAlbumView: View {
                         if viewModel.regenerateMusic {
                             // MARK: - 가사 포함 여부
                             VStack(alignment: .leading, spacing: 8) {
-                                sectionHeader(title: "가사 포함 여부", subtitle: "필수 선택", isRequired: true)
+                                sectionHeader(title: String(localized: "가사 포함 여부"), subtitle: String(localized: "필수 선택"), isRequired: true)
 
                                 MakeAlbumSegmentedControl(
                                     options: LyricsOption.allCases,
@@ -240,7 +240,7 @@ struct EditAlbumView: View {
                             // MARK: - 보컬 성별
                             if viewModel.lyricsOption == .include {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    sectionHeader(title: "보컬 성별 선택", subtitle: "필수 선택", isRequired: true)
+                                    sectionHeader(title: String(localized: "보컬 성별 선택"), subtitle: String(localized: "필수 선택"), isRequired: true)
 
                                     MakeAlbumSegmentedControl(
                                         options: VocalGender.allCases,
@@ -339,7 +339,7 @@ struct EditAlbumView: View {
                 }
                 .safeAreaInset(edge: .top) { headerSpacer }
 
-                AppNavigationBar(title: "앨범 수정", style: .blurAlways, onBackTap: {
+                AppNavigationBar(title: String(localized: "앨범 수정"), style: .blurAlways, onBackTap: {
                     if viewModel.hasChanges {
                         isExitAlertPresented = true
                     } else {
@@ -355,7 +355,7 @@ struct EditAlbumView: View {
                 action: {
                     guard !viewModel.isLoading else { return }
                     guard viewModel.isValid else {
-                        viewModel.toastMessage = "필수 입력 항목을 모두 입력해 주세요."
+                        viewModel.toastMessage = String(localized: "필수 입력 항목을 모두 입력해 주세요.")
                         return
                     }
                     dismissKeyboard()
@@ -395,7 +395,7 @@ struct EditAlbumView: View {
                 guard let data else { return }
                 let maxBytes = 10 * 1024 * 1024
                 guard data.count <= maxBytes else {
-                    viewModel.toastMessage = "10MB보다 작은 사진을 골라주세요."
+                    viewModel.toastMessage = String(localized: "10MB보다 작은 사진을 골라주세요.")
                     return
                 }
                 guard let image = UIImage(data: data) else { return }
@@ -419,8 +419,8 @@ struct EditAlbumView: View {
         .overlay {
             if isExitAlertPresented {
                 ExitPopupView(
-                    title: "앨범 수정을 멈출까요?",
-                    message: "페이지를 벗어나면 작성 중인 내용이\n저장되지 않고 사라지게 돼요.",
+                    title: String(localized: "앨범 수정을 멈출까요?"),
+                    message: String(localized: "페이지를 벗어나면 작성 중인 내용이\n저장되지 않고 사라지게 돼요."),
                     onCancel: { isExitAlertPresented = false },
                     onConfirm: {
                         isExitAlertPresented = false
@@ -433,7 +433,7 @@ struct EditAlbumView: View {
         .overlay {
             if viewModel.isMetadataOnlySavedAlertPresented {
                 ExitPopupView(
-                    title: "앨범 정보만 저장했어요",
+                    title: String(localized: "앨범 정보만 저장했어요"),
                     message: "\(MusicQuota.exhaustedTitle).\n\(MusicQuota.resetGuide)",
                     onCancel: {},
                     onConfirm: { viewModel.confirmMetadataOnlySaved() },

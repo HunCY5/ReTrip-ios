@@ -131,9 +131,9 @@ final class MakeAlbumViewModel: ObservableObject {
     var genreHelperText: String {
         switch album.lyricsOption {
         case .include:
-            return "미선택 시 장르는 Pop으로 선택됩니다"
+            return String(localized: "미선택 시 장르는 Pop으로 선택됩니다")
         case .exclude:
-            return "미선택 시 장르는 Lofi로 선택됩니다"
+            return String(localized: "미선택 시 장르는 Lofi로 선택됩니다")
         }
     }
     
@@ -206,13 +206,13 @@ final class MakeAlbumViewModel: ObservableObject {
         
         guard data.count <= maximumPhotoBytes else {
             clearPhotoSelection()
-            showToast("10MB보다 작은 사진을 골라주세요.")
+            showToast(String(localized: "10MB보다 작은 사진을 골라주세요."))
             return
         }
         
         guard let image = UIImage(data: data) else {
             clearPhotoSelection()
-            showToast("사진을 불러오지 못했어요. 다시 시도해 주세요.")
+            showToast(String(localized: "사진을 불러오지 못했어요. 다시 시도해 주세요."))
             return
         }
         
@@ -225,7 +225,7 @@ final class MakeAlbumViewModel: ObservableObject {
         let limitedText = String(text.prefix(maximumDestinationCount))
         
         if text != limitedText {
-            showToast("여행지 이름은 25자까지만 쓸 수 있어요.")
+            showToast(String(localized: "여행지 이름은 25자까지만 쓸 수 있어요."))
         }
         
         album.travelDestination = limitedText
@@ -235,7 +235,7 @@ final class MakeAlbumViewModel: ObservableObject {
     func updateAlbumCommentary(_ text: String) {
         let limited = String(text.prefix(maximumCommentaryCount))
         if text != limited {
-            showToast("500자 이상 입력 불가해요.")
+            showToast(String(localized: "500자 이상 입력 불가해요."))
         }
         album.albumCommentary = limited
     }
@@ -311,7 +311,7 @@ final class MakeAlbumViewModel: ObservableObject {
     // 필수 입력 완료 시 선택 입력 단계로 이동
     func proceedToOptionalStep() {
         guard isRequiredInputValid else {
-            showToast("필수 입력 항목을 모두 입력해 주세요.")
+            showToast(String(localized: "필수 입력 항목을 모두 입력해 주세요."))
             return
         }
         currentStep = .optionalInput

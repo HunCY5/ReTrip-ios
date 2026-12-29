@@ -24,9 +24,9 @@ enum LyricsOption: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .include:
-            return "가사 포함"
+            return String(localized: "가사 포함")
         case .exclude:
-            return "가사 미포함"
+            return String(localized: "가사 미포함")
         }
     }
 
@@ -50,9 +50,9 @@ enum VocalGender: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .male:
-            return "남성 보컬"
+            return String(localized: "남성 보컬")
         case .female:
-            return "여성 보컬"
+            return String(localized: "여성 보컬")
         }
     }
 }
@@ -150,14 +150,6 @@ extension Date {
 
     // 화면 표시용 포맷
     var albumDateString: String {
-        Self.albumDateFormatter.string(from: self)
+        appFormatted(.date)
     }
-
-    private static let albumDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ko_KR")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy년 M월 d일"
-        return formatter
-    }()
 }

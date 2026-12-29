@@ -9,7 +9,9 @@
     }
   ],
   "defaultOptions" : {
+    "language" : "ko",
     "performanceAntipatternCheckerEnabled" : true,
+    "region" : "KR",
     "targetForVariableExpansion" : {
       "containerPath" : "container:VibeTrip.xcodeproj",
       "identifier" : "F5D0104E2F52015C0007B939",

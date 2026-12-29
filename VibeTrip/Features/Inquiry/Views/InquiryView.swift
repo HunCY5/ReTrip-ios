@@ -108,7 +108,7 @@ struct InquiryView: View {
 private extension InquiryView {
 
     var navigationBar: some View {
-        AppNavigationBar(title: "문의하기", style: .solidWhite, onBackTap: handleBackTap) {
+        AppNavigationBar(title: String(localized: "문의하기"), style: .solidWhite, onBackTap: handleBackTap) {
             Button {
                 focusedField = nil
                 Task { await viewModel.send() }
@@ -131,7 +131,7 @@ private extension InquiryView {
 
     // 문의 유형
     var categorySection: some View {
-        section(title: "문의 유형") {
+        section(title: String(localized: "문의 유형")) {
             MakeAlbumSegmentedControl(
                 options: InquiryCategory.allCases,
                 title: { $0.title },
@@ -144,7 +144,7 @@ private extension InquiryView {
 
     // 답장받을 이메일
     var emailSection: some View {
-        section(title: "답장받을 이메일") {
+        section(title: String(localized: "답장받을 이메일")) {
             TextField(
                 "",
                 text: $viewModel.replyEmail,
@@ -166,7 +166,7 @@ private extension InquiryView {
 
     // 문의 내용 + 글자 수 + 함께 보내는 정보 안내
     var contentSection: some View {
-        section(title: "문의 내용") {
+        section(title: String(localized: "문의 내용")) {
             VStack(spacing: 0) {
                 TextEditor(text: $viewModel.content)
                     .font(.setPretendard(weight: .regular, size: Constants.bodyFontSize))
@@ -205,15 +205,15 @@ private extension InquiryView {
     // 종료 확인 팝업
     var exitPopup: some View {
         ExitPopupView(
-            title: "작성을 멈출까요?",
-            message: "지금 나가면 작성 중인 문의가 사라져요.",
+            title: String(localized: "작성을 멈출까요?"),
+            message: String(localized: "지금 나가면 작성 중인 문의가 사라져요."),
             onCancel: { viewModel.isExitAlertPresented = false },
             onConfirm: {
                 viewModel.isExitAlertPresented = false
                 dismiss()
             },
-            confirmTitle: "나가기",
-            cancelTitle: "계속 작성하기"
+            confirmTitle: String(localized: "나가기"),
+            cancelTitle: String(localized: "계속 작성하기")
         )
     }
 

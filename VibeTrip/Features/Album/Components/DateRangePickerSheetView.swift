@@ -31,7 +31,7 @@ struct DateRangePickerSheetView: View {
         self.onConfirm = onConfirm
 
         var configuredCalendar = Calendar(identifier: .gregorian)
-        configuredCalendar.locale = Locale(identifier: "ko_KR")
+        configuredCalendar.locale = AppLanguage.current.locale
         configuredCalendar.timeZone = .current
         self.calendar = configuredCalendar
 
@@ -108,7 +108,6 @@ private struct SwiftUICalendarRangePickerView: View {
 
     let calendar: Calendar
 
-    private let weekdaySymbols = ["일", "월", "화", "수", "목", "금", "토"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
 
     var body: some View {
@@ -166,7 +165,8 @@ private struct SwiftUICalendarRangePickerView: View {
 
     private var weekdayHeader: some View {
         HStack(spacing: 0) {
-            ForEach(weekdaySymbols, id: \.self) { symbol in
+            // 영어 요일은 T·S가 겹치므로 순서로 구분
+            ForEach(Array(calendar.veryShortStandaloneWeekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                 Text(symbol)
                     .font(.setPretendard(weight: .medium, size: 14))
                     .foregroundStyle(Color("GrayScale/300"))
@@ -210,8 +210,7 @@ private struct SwiftUICalendarRangePickerView: View {
     }
 
     private var monthTitle: String {
-        let components = calendar.dateComponents([.year, .month], from: displayedMonth)
-        return "\(components.year ?? 0)년 \(components.month ?? 0)월"
+        displayedMonth.appFormatted(.yearMonth)
     }
 
     private func moveMonth(by value: Int) {

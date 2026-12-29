@@ -43,15 +43,12 @@ struct AlbumDetailLogItemCard: View {
         static let expandScrollDelay: Double = 0.3
     }
     
-    /// postedAt ISO8601 → "yyyy년 M월 d일" 포맷
+    /// postedAt ISO8601 → 화면 표시용 날짜
     private var dateLabel: String {
-        let displayFormatter = DateFormatter()
-        displayFormatter.locale = Locale(identifier: "ko_KR")
-        displayFormatter.dateFormat = "yyyy년 M월 d일"
         guard let date = AlbumDetailViewModel.parseISO8601Date(entry.postedAt) else {
             return entry.postedAt
         }
-        return displayFormatter.string(from: date)
+        return date.appFormatted(.date)
     }
     
     var body: some View {

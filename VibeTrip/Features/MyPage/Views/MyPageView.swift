@@ -61,7 +61,7 @@ struct MyPageView: View {
                 .background(Color.white)
                 .safeAreaInset(edge: .top) { headerSpacer }
 
-                AppNavigationBar(largeTitle: "마이페이지", style: .blurAlways)
+                AppNavigationBar(largeTitle: String(localized: "마이페이지"), style: .blurAlways)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea(edges: [.top, .bottom])
@@ -97,8 +97,8 @@ struct MyPageView: View {
             // 회원탈퇴 확인 팝업
             if viewModel.isWithdrawalAlertPresented {
                 ExitPopupView(
-                    title: "리트립을 떠나시겠어요?",
-                    message: "탈퇴하면 모든 여행 기록이\n바로 삭제되며 복구할 수 없어요.",
+                    title: String(localized: "리트립을 떠나시겠어요?"),
+                    message: String(localized: "탈퇴하면 모든 여행 기록이\n바로 삭제되며 복구할 수 없어요."),
                     onCancel: {
                         viewModel.isWithdrawalAlertPresented = false
                     },
@@ -106,7 +106,7 @@ struct MyPageView: View {
                         viewModel.isWithdrawalAlertPresented = false
                         viewModel.withdraw(appState: appState)
                     },
-                    confirmTitle: "탈퇴하기"
+                    confirmTitle: String(localized: "탈퇴하기")
                 )
                 .transition(.opacity)
             }
@@ -170,8 +170,8 @@ struct MyPageView: View {
     
     private var statsSection: some View {
         HStack(spacing: Constants.statCardSpacing) {
-            statCard(count: viewModel.albumCount, label: "내가 만든 앨범 수")
-            statCard(count: viewModel.logCount, label: "내가 기록한 로그 수")
+            statCard(count: viewModel.albumCount, label: String(localized: "내가 만든 앨범 수"))
+            statCard(count: viewModel.logCount, label: String(localized: "내가 기록한 로그 수"))
         }
         .padding(.horizontal, 20)
     }
@@ -204,10 +204,10 @@ struct MyPageView: View {
     
     private var settingsSection: some View {
         VStack(spacing: 0) {
-            sectionHeader("앱 설정")
+            sectionHeader(String(localized: "앱 설정"))
             // 알림 설정 Toggle
             toggleRow(
-                title: "알림 설정",
+                title: String(localized: "알림 설정"),
                 isOn: Binding(
                     get: { viewModel.isNotificationEnabled },
                     set: { viewModel.setNotificationEnabled($0) }
@@ -233,17 +233,17 @@ struct MyPageView: View {
     
     private var supportSection: some View {
         VStack(spacing: 0) {
-            sectionHeader("고객지원")
-            menuRow(title: "이용약관") {
+            sectionHeader(String(localized: "고객지원"))
+            menuRow(title: String(localized: "이용약관")) {
                 safariItem = SafariItem(url: PolicyLink.terms)
             }
-            menuRow(title: "개인정보 처리방침") {
+            menuRow(title: String(localized: "개인정보 처리방침")) {
                 safariItem = SafariItem(url: PolicyLink.privacy)
             }
-            menuRow(title: "오픈소스 라이센스") {
+            menuRow(title: String(localized: "오픈소스 라이센스")) {
                 safariItem = SafariItem(url: PolicyLink.openSource)
             }
-            menuRow(title: "문의하기") {
+            menuRow(title: String(localized: "문의하기")) {
                 viewModel.showInquiry()
             }
             .frame(height: Constants.rowHeight)
@@ -254,7 +254,7 @@ struct MyPageView: View {
     
     private var accountSection: some View {
         VStack(spacing: 0) {
-            sectionHeader("계정관리")
+            sectionHeader(String(localized: "계정관리"))
             Button {
                 viewModel.logout(appState: appState)
             } label: {

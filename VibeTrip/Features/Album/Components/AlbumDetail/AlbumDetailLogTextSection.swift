@@ -24,8 +24,8 @@ struct AlbumDetailLogTextSection: View {
         static let fontName: String = "Pretendard-Regular"
         static let fontSize: CGFloat = 16
         static let lineLimit: Int = 2
-        static let moreButtonText: String = "더 보기"
-        static let foldButtonText: String = "접기"
+        static let moreButtonText: String = String(localized: "더 보기")
+        static let foldButtonText: String = String(localized: "접기")
         static let foldSpacer: String = "  "    /// 접기 버튼과 본문 텍스트 사이 공간 예약용
         static let reservedGap: CGFloat = 8         // "더 보기"/"접기" 버튼과 본문 사이 간격
         static let buttonTrailingInset: CGFloat = 8 // 버튼과 우측 끝 사이 간격

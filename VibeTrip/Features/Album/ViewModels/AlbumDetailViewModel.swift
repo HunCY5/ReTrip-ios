@@ -19,8 +19,8 @@ import Combine
 
         var message: String {
             switch self {
-            case .succeeded: return "신고처리가 완료되었습니다."
-            case .failed:    return "신고에 실패했습니다."
+            case .succeeded: return String(localized: "신고처리가 완료되었습니다.")
+            case .failed:    return String(localized: "신고에 실패했습니다.")
             }
         }
     }
@@ -211,7 +211,7 @@ import Combine
             try await service.deleteAlbum(albumId: albumId)
             didDeleteAlbum = true
         } catch {
-            deleteAlbumToastMessage = "앨범 삭제에 실패했습니다."
+            deleteAlbumToastMessage = String(localized: "앨범 삭제에 실패했습니다.")
         }
     }
     
@@ -267,7 +267,7 @@ import Combine
             pendingDeleteLogId = nil
             logs.removeAll { $0.id == logId }
         } catch {
-            deleteLogToastMessage = "로그 삭제에 실패했습니다."
+            deleteLogToastMessage = String(localized: "로그 삭제에 실패했습니다.")
         }
     }
     
@@ -298,13 +298,9 @@ import Combine
     
     // postedAt(ISO8601) 기준 날짜별 그룹핑
     var groupedLogs: [(dateLabel: String, logs: [AlbumLogEntry])] {
-        let labelFormatter = DateFormatter()
-        labelFormatter.locale = Locale(identifier: "ko_KR")
-        labelFormatter.dateFormat = "M월 d일 EEEE"
-        
         let grouped = Dictionary(grouping: logs) { entry -> String in
             guard let date = Self.parseISO8601Date(entry.postedAt) else { return "" }
-            return labelFormatter.string(from: date)
+            return date.appFormatted(.monthDayWeekday)
         }
         
         return grouped.compactMap { label, items -> (String, [AlbumLogEntry])? in

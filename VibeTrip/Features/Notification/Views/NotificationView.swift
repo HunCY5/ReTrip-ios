@@ -41,7 +41,7 @@ struct NotificationView: View {
         ZStack(alignment: .bottom) {
             ZStack(alignment: .top) {
                 contentArea
-                AppNavigationBar(largeTitle: "알림", style: .blurAlways)
+                AppNavigationBar(largeTitle: String(localized: "알림"), style: .blurAlways)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea(edges: [.top, .bottom])
@@ -256,24 +256,21 @@ private struct NotificationRow: View {
     // createdAt -> 시간 변환 포맷
     private func timeAgo(_ date: Date) -> String {
         let elapsed = max(0, Int(Date().timeIntervalSince(date)))
-        if elapsed < 60 { return "지금" }
+        if elapsed < 60 { return String(localized: "지금") }
         if elapsed < 3600 {
             let minutes = elapsed / 60
-            return "\(minutes)분 전"
+            return String(localized: "\(minutes)분 전")
         }
         if elapsed < 86_400 {
             let hours = elapsed / 3600
-            return "\(hours)시간 전"
+            return String(localized: "\(hours)시간 전")
         }
         if elapsed < 604_800 {
             let days = elapsed / 86_400
-            return "\(days)일 전"
+            return String(localized: "\(days)일 전")
         }
 
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ko_KR")
-        formatter.dateFormat = "M월 d일"
-        return formatter.string(from: date)
+        return date.appFormatted(.monthDay)
     }
 }
 
