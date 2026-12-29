@@ -23,7 +23,6 @@ import FirebaseMessaging
     // 오늘 음악 생성 횟수 (한 번도 조회하지 못했으면 nil -> 배지 미표시)
     @Published private(set) var musicQuota: MusicQuota?
     @Published private(set) var isNotificationEnabled: Bool
-    @Published private(set) var isAnalyticsCollectionEnabled: Bool
     @Published var isWithdrawalAlertPresented: Bool = false
     @Published var isInquiryPresented: Bool = false
     @Published private(set) var toastMessage: String?
@@ -45,7 +44,6 @@ import FirebaseMessaging
     // 로그아웃·탈퇴 시 이전 회원의 앨범 생성 요청 기록 정리
     private let pendingCreateStore: PendingAlbumCreateStoreProtocol
     private let analytics: AnalyticsServiceProtocol
-    private let analyticsCollectionSetting: AnalyticsCollectionSetting
     private var pendingNotificationEnable = false
     
     private enum Constants {
@@ -67,8 +65,7 @@ import FirebaseMessaging
         appleAuthService: AppleAuthServiceProtocol = AppleAuthService(),
         kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService(),
         pendingCreateStore: PendingAlbumCreateStoreProtocol = PendingAlbumCreateStore(),
-        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService(),
-        analyticsCollectionSetting: AnalyticsCollectionSetting = AnalyticsCollectionSetting()
+        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService()
     ) {
         self.userService = userService
         self.quotaService = quotaService
@@ -77,11 +74,9 @@ import FirebaseMessaging
         self.kakaoAuthService = kakaoAuthService
         self.pendingCreateStore = pendingCreateStore
         self.analytics = analytics
-        self.analyticsCollectionSetting = analyticsCollectionSetting
         // @Published backing store 직접 초기화: nonisolated context에서 @MainActor 프로퍼티 세팅 우회
         let enabled = UserDefaults.standard.object(forKey: "isNotificationEnabled") as? Bool ?? true
         self._isNotificationEnabled = Published(initialValue: enabled)
-        self._isAnalyticsCollectionEnabled = Published(initialValue: analyticsCollectionSetting.isEnabled)
     }
     
     // MARK: - Methods
@@ -140,13 +135,6 @@ import FirebaseMessaging
         }
     }
     
-    // 사용 통계 수집 켜기/끄기: 바로 적용하고 앱을 다시 켜도 유지
-    func setAnalyticsCollectionEnabled(_ isEnabled: Bool) {
-        isAnalyticsCollectionEnabled = isEnabled
-        analyticsCollectionSetting.save(isEnabled)
-        analytics.setCollectionEnabled(isEnabled)
-    }
-
     func logout(appState: AppState) {
         Task {
             isLoading = true
@@ -198,9 +186,8 @@ import FirebaseMessaging
         }
         await sessionAuthService.clearLocalSession()
         pendingCreateStore.removeAll()
-        // 탈퇴 전 기록과 이어지지 않도록 분석 식별자 초기화 후 수집 설정 다시 적용
+        // 탈퇴 전 기록과 이어지지 않도록 분석 식별자 초기화
         analytics.resetData()
-        analytics.setCollectionEnabled(analyticsCollectionSetting.isEnabled)
         appState.showToast(message: "탈퇴가 완료되었어요", systemImageName: "checkmark.circle")
         appState.isLoggedIn = false
     }
