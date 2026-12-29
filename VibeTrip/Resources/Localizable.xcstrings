@@ -1126,7 +1126,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The memories in your photo are becoming a melody.\nJust a moment!"
+            "value" : "Your memories are becoming a melody.\nJust a moment!"
           }
         },
         "ko" : {
@@ -1174,7 +1174,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We analyze your photo to create a matching song.\nYour data is analyzed by a secure AI engine\nand used only to create music."
+            "value" : "We create a song that matches your photo.\nYour data is analyzed by a secure AI engine\nand used only to create music."
           }
         },
         "ko" : {
@@ -1494,7 +1494,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The RETRIP team will review your report promptly and carefully\nto keep the service safe."
+            "value" : "The RETRIP team will review your report\nto help keep the service safe."
           }
         },
         "ko" : {
@@ -2198,7 +2198,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Music creation stopped because of a poor connection.\nPlease check your connection and try again."
+            "value" : "Music creation was interrupted.\nPlease check your connection and try again."
           }
         },
         "ko" : {
@@ -2998,7 +2998,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Something went wrong while deleting your account."
+            "value" : "Couldn't delete your account."
           }
         },
         "ko" : {
