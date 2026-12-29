@@ -289,8 +289,6 @@ final class NotificationViewModelTests: XCTestCase {
     ) -> AlarmResponse {
         AlarmResponse(
             alarmId: alarmId,
-            title: "테스트 알림",
-            description: "테스트 본문",
             alarmType: alarmType,
             createdAt: "2026-04-10T10:00:00",
             albumId: albumId

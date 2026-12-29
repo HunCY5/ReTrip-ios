@@ -1,6 +1,54 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld분 전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm ago"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld분 전"
+          }
+        }
+      }
+    },
+    "%lld시간 전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldh ago"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld시간 전"
+          }
+        }
+      }
+    },
+    "%lld일 전" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldd ago"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld일 전"
+          }
+        }
+      }
+    },
     "10MB보다 작은 사진을 골라주세요." : {
       "localizations" : {
         "en" : {
@@ -301,6 +349,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "나가기"
+          }
+        }
+      }
+    },
+    "나만의 음악이 곧 탄생합니다. 완료되면 바로 알려드릴게요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own music is on its way. We'll let you know as soon as it's ready."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나만의 음악이 곧 탄생합니다. 완료되면 바로 알려드릴게요."
           }
         }
       }
@@ -1185,6 +1249,22 @@
         }
       }
     },
+    "새로운 소식이 없어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No notifications yet."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 소식이 없어요."
+          }
+        }
+      }
+    },
     "서비스 이용약관" : {
       "localizations" : {
         "en" : {
@@ -1229,6 +1309,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "선택한 날짜"
+          }
+        }
+      }
+    },
+    "세상에 하나뿐인 '%@'가 완성되었습니다.\n지금 바로 완성된 음악을 감상해 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your one-of-a-kind '%@' is complete.\nListen to your music now."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세상에 하나뿐인 '%@'가 완성되었습니다.\n지금 바로 완성된 음악을 감상해 보세요."
+          }
+        }
+      }
+    },
+    "세상에 하나뿐인 앨범이 완성되었습니다.\n지금 바로 완성된 음악을 감상해 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your one-of-a-kind album is complete.\nListen to your music now."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세상에 하나뿐인 앨범이 완성되었습니다.\n지금 바로 완성된 음악을 감상해 보세요."
+          }
+        }
+      }
+    },
+    "소식이 생기면 알려드릴게요!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll let you know when there's news!"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소식이 생기면 알려드릴게요!"
           }
         }
       }
@@ -1489,6 +1617,22 @@
         }
       }
     },
+    "앨범 만들기를 다시 시도해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please try creating the album again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 만들기를 다시 시도해 주세요."
+          }
+        }
+      }
+    },
     "앨범 만들기를 취소했어요." : {
       "localizations" : {
         "en" : {
@@ -1533,6 +1677,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앨범 삭제에 실패했습니다."
+          }
+        }
+      }
+    },
+    "앨범 생성 완료!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your album is ready!"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 생성 완료!"
+          }
+        }
+      }
+    },
+    "앨범 생성에 실패했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create your album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 생성에 실패했습니다"
           }
         }
       }
@@ -1709,6 +1885,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앨범을 삭제 하시겠어요?"
+          }
+        }
+      }
+    },
+    "앨범을 생성하는 중입니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating your album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범을 생성하는 중입니다."
           }
         }
       }
@@ -2209,6 +2401,22 @@
         }
       }
     },
+    "음악 재생성에 실패했습니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't recreate your music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악 재생성에 실패했습니다"
+          }
+        }
+      }
+    },
     "음악으로 만들고 싶은 순간을 올려주세요. \nAI가 사진의 온도와 색감을 곡으로 빚어냅니다." : {
       "localizations" : {
         "en" : {
@@ -2349,6 +2557,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이용약관"
+          }
+        }
+      }
+    },
+    "이전 음악은 그대로 들을 수 있어요. 앨범 수정에서 다시 시도해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can still listen to your previous music. Try again from Edit Album."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 음악은 그대로 들을 수 있어요. 앨범 수정에서 다시 시도해 주세요."
           }
         }
       }
@@ -2605,6 +2829,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "접기"
+          }
+        }
+      }
+    },
+    "지금" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just now"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금"
           }
         }
       }

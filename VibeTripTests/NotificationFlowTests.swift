@@ -273,24 +273,18 @@ final class NotificationFlowTests: XCTestCase {
         stub.fetchResult = .success([
             AlarmResponse(
                 alarmId: 1,
-                title: "생성 중",
-                description: "creating",
                 alarmType: "CREATING",
                 createdAt: "2026-04-09T10:00:00",
                 albumId: 100
             ),
             AlarmResponse(
                 alarmId: 2,
-                title: "생성 완료",
-                description: "completed-1",
                 alarmType: "COMPLETED",
                 createdAt: "2026-04-09T10:01:00",
                 albumId: 100
             ),
             AlarmResponse(
                 alarmId: 3,
-                title: "생성 완료",
-                description: "completed-2",
                 alarmType: "COMPLETED",
                 createdAt: "2026-04-09T10:02:00",
                 albumId: 100
@@ -315,16 +309,12 @@ final class NotificationFlowTests: XCTestCase {
         stub.fetchResult = .success([
             AlarmResponse(
                 alarmId: 10,
-                title: "생성 중",
-                description: "creating-1",
                 alarmType: "CREATING",
                 createdAt: "2026-04-09T11:00:00",
                 albumId: 200
             ),
             AlarmResponse(
                 alarmId: 11,
-                title: "생성 중",
-                description: "creating-2",
                 alarmType: "CREATING",
                 createdAt: "2026-04-09T11:01:00",
                 albumId: 200
@@ -349,16 +339,12 @@ final class NotificationFlowTests: XCTestCase {
         stub.fetchResult = .success([
             AlarmResponse(
                 alarmId: 30,
-                title: "생성 완료",
-                description: "completed",
                 alarmType: "COMPLETED",
                 createdAt: "2026-04-09T12:00:00",
                 albumId: 400
             ),
             AlarmResponse(
                 alarmId: 31,
-                title: "생성 중",
-                description: "creating",
                 alarmType: "CREATING",
                 createdAt: "2026-04-09T12:05:00",
                 albumId: 400
@@ -383,16 +369,12 @@ final class NotificationFlowTests: XCTestCase {
         stub.fetchResult = .success([
             AlarmResponse(
                 alarmId: 40,
-                title: "생성 중",
-                description: "creating",
                 alarmType: "CREATING",
                 createdAt: "2026-04-09T13:00:00",
                 albumId: 500
             ),
             AlarmResponse(
                 alarmId: 41,
-                title: "생성 실패",
-                description: "failed",
                 alarmType: "FAILED",
                 createdAt: "2026-04-09T13:02:00",
                 albumId: 500
@@ -417,24 +399,18 @@ final class NotificationFlowTests: XCTestCase {
         stub.fetchResult = .success([
             AlarmResponse(
                 alarmId: 21,
-                title: "오래된 알림",
-                description: "old",
                 alarmType: "FAILED",
                 createdAt: "2026-04-09T10:00:00",
                 albumId: nil
             ),
             AlarmResponse(
                 alarmId: 22,
-                title: "가장 최신 알림",
-                description: "latest",
                 alarmType: "COMPLETED",
                 createdAt: "2026-04-09T10:03:00",
                 albumId: 301
             ),
             AlarmResponse(
                 alarmId: 23,
-                title: "중간 알림",
-                description: "middle",
                 alarmType: "CREATING",
                 createdAt: "2026-04-09T10:02:00",
                 albumId: 302

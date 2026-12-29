@@ -13,11 +13,11 @@ import Supabase
 /// 서버 알림 응답 DTO
 struct AlarmResponse: Decodable {
     let alarmId: Int
-    let title: String
-    let description: String         // 알림 본문
     let alarmType: String           // CREATING | COMPLETED | FAILED
     let createdAt: String           // ISO8601 형식
     let albumId: Int?               // 앨범 식별자
+    var albumTitle: String? = nil   // 앨범의 현재 제목 (삭제됐거나 제목이 없으면 nil)
+    var isRegeneration: Bool = false // 음악 재생성 실패 여부
 }
 
 // MARK: - AlarmResponse -> NotificationItem 변환
@@ -29,11 +29,12 @@ extension AlarmResponse {
         guard let type = toNotificationType() else {
             return nil
         }
+        let text = NotificationText(type: type, isRegeneration: isRegeneration, albumTitle: albumTitle)
         return NotificationItem(
             id: String(alarmId),
             type: type,
-            title: title,
-            body: formattedDescription(for: type),
+            title: text.title,
+            body: text.body,
             createdAt: Self.parseDate(from: createdAt),
             isRead: false
         )
@@ -53,42 +54,6 @@ extension AlarmResponse {
         default:
             return nil
         }
-    }
-
-    // 서버 본문 문구를 타입별로 줄바꿈 적용
-    private func formattedDescription(for type: NotificationType) -> String {
-        let normalized = normalizeLineSeparators(in: description)
-        switch type {
-        case .completed:
-            return forceLineBreak(in: normalized, after: "완성되었습니다.")
-        case .failed, .generating:
-            return normalized
-        }
-    }
-
-    private func normalizeLineSeparators(in text: String) -> String {
-        text
-            .replacingOccurrences(of: "\u{2028}", with: "\n")
-            .replacingOccurrences(of: "\u{2029}", with: "\n")
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
-    }
-
-    private func forceLineBreak(in text: String, after marker: String) -> String {
-        guard let markerRange = text.range(of: marker) else { return text }
-        let splitIndex = markerRange.upperBound
-        guard splitIndex < text.endIndex else { return text }
-
-        let next = text[splitIndex]
-        if next == "\n" { return text }
-
-        var result = text
-        if next == " " {
-            result.replaceSubrange(splitIndex...splitIndex, with: "\n")
-        } else {
-            result.insert("\n", at: splitIndex)
-        }
-        return result
     }
 
     // ISO8601 날짜 파싱
@@ -143,7 +108,7 @@ final class AlarmService: AlarmServiceProtocol {
         static let alarm = "alarm"
     }
 
-    private static let alarmColumns = "id,title,description,alarm_type,album_id,created_at"
+    private static let alarmColumns = "id,alarm_type,album_id,is_regeneration,created_at,album(title)"
     private static let idColumn = "id"
 
     private let supabase: SupabaseClient
@@ -177,11 +142,11 @@ final class AlarmService: AlarmServiceProtocol {
     private static func makeAlarmResponse(from row: AlarmRow) -> AlarmResponse {
         AlarmResponse(
             alarmId: row.id,
-            title: row.title,
-            description: row.description,
             alarmType: row.alarmType,
             createdAt: makeCreatedAt(from: row.createdAt),
-            albumId: row.albumId
+            albumId: row.albumId,
+            albumTitle: row.album?.title,
+            isRegeneration: row.isRegeneration
         )
     }
 
@@ -195,20 +160,26 @@ final class AlarmService: AlarmServiceProtocol {
 
 private nonisolated struct AlarmRow: Decodable {
     let id: Int
-    let title: String
-    let description: String
     let alarmType: String
     let albumId: Int?
+    let isRegeneration: Bool
     let createdAt: String
+    // 삭제된 앨범의 알림이면 nil
+    let album: AlarmAlbumRow?
 
     enum CodingKeys: String, CodingKey {
         case id
-        case title
-        case description
         case alarmType = "alarm_type"
         case albumId = "album_id"
+        case isRegeneration = "is_regeneration"
         case createdAt = "created_at"
+        case album
     }
+}
+
+// 알림에 연결된 앨범의 현재 제목
+private nonisolated struct AlarmAlbumRow: Decodable {
+    let title: String?
 }
 
 // MARK: - MockAlarmService
@@ -237,24 +208,19 @@ extension AlarmResponse {
     static let mockItems: [AlarmResponse] = [
         AlarmResponse(
             alarmId: 1,
-            title: "앨범을 생성하는 중입니다.",
-            description: "나만의 음악이 곧 탄생합니다. 완료되면 바로 알려드릴게요.",
             alarmType: "CREATING",
             createdAt: "2026-04-07T10:00:00.000Z",
             albumId: 101
         ),
         AlarmResponse(
             alarmId: 2,
-            title: "앨범 생성 완료!",
-            description: "세상에 하나뿐인 '리트립 테스트'가 완성되었습니다. 지금 바로 완성된 음악을 감상해 보세요.",
             alarmType: "COMPLETED",
             createdAt: "2026-04-07T09:00:00.000Z",
-            albumId: 102
+            albumId: 102,
+            albumTitle: "리트립 테스트"
         ),
         AlarmResponse(
             alarmId: 3,
-            title: "앨범 생성에 실패했습니다",
-            description: "앨범 만들기를 다시 시도해 주세요.",
             alarmType: "FAILED",
             createdAt: "2026-04-07T08:00:00.000Z",
             albumId: nil
