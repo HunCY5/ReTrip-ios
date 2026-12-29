@@ -19,8 +19,8 @@ import Combine
 
         var message: String {
             switch self {
-            case .succeeded: return "신고처리가 완료되었습니다."
-            case .failed:    return "신고에 실패했습니다."
+            case .succeeded: return String(localized: "신고처리가 완료되었습니다.")
+            case .failed:    return String(localized: "신고에 실패했습니다.")
             }
         }
     }
@@ -211,7 +211,7 @@ import Combine
             try await service.deleteAlbum(albumId: albumId)
             didDeleteAlbum = true
         } catch {
-            deleteAlbumToastMessage = "앨범 삭제에 실패했습니다."
+            deleteAlbumToastMessage = String(localized: "앨범 삭제에 실패했습니다.")
         }
     }
     
@@ -267,7 +267,7 @@ import Combine
             pendingDeleteLogId = nil
             logs.removeAll { $0.id == logId }
         } catch {
-            deleteLogToastMessage = "로그 삭제에 실패했습니다."
+            deleteLogToastMessage = String(localized: "로그 삭제에 실패했습니다.")
         }
     }
     

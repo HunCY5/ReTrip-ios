@@ -115,7 +115,7 @@ struct MainPageView: View {
                 if showGeneratingToast {
                     // 타이틀 생성 중 앨범 진입 시도 시 차단 안내
                     AppToastView(
-                        message: "앨범을 제작하고 있어요. 잠시만 기다려 주세요!",
+                        message: String(localized: "앨범을 제작하고 있어요. 잠시만 기다려 주세요!"),
                         systemImageName: "exclamationmark.circle"
                     )
                     .padding(.bottom, 88)

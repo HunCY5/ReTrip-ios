@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "10MB보다 작은 사진을 골라주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please choose a photo smaller than 10 MB."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10MB보다 작은 사진을 골라주세요."
+          }
+        }
+      }
+    },
+    "AI 음악 신고하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report AI Music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 음악 신고하기"
+          }
+        }
+      }
+    },
     "Apple로 계속하기" : {
       "localizations" : {
         "en" : {
@@ -337,6 +369,118 @@
         }
       }
     },
+    "더 보기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 보기"
+          }
+        }
+      }
+    },
+    "로그 삭제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 삭제"
+          }
+        }
+      }
+    },
+    "로그 삭제에 실패했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete the log."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 삭제에 실패했습니다."
+          }
+        }
+      }
+    },
+    "로그 수정" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 수정"
+          }
+        }
+      }
+    },
+    "로그 작성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write Log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 작성"
+          }
+        }
+      }
+    },
+    "로그를 삭제하시겠어요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this log?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그를 삭제하시겠어요?"
+          }
+        }
+      }
+    },
+    "로그를 작성하고 여행의 추억을 완성해 보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a log to complete your travel memories."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그를 작성하고 여행의 추억을 완성해 보세요."
+          }
+        }
+      }
+    },
     "로그아웃" : {
       "localizations" : {
         "en" : {
@@ -545,6 +689,22 @@
         }
       }
     },
+    "배경 음악 다운로드" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download Music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배경 음악 다운로드"
+          }
+        }
+      }
+    },
     "보내기" : {
       "localizations" : {
         "en" : {
@@ -561,6 +721,102 @@
         }
       }
     },
+    "부적절하거나 불쾌한 가사" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inappropriate or offensive lyrics"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부적절하거나 불쾌한 가사"
+          }
+        }
+      }
+    },
+    "사진은 최대 5장까지 고를 수 있어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can choose up to 5 photos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진은 최대 5장까지 고를 수 있어요"
+          }
+        }
+      }
+    },
+    "사진은 최대 5장까지 고를 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can choose up to 5 photos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진은 최대 5장까지 고를 수 있어요."
+          }
+        }
+      }
+    },
+    "삭제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제"
+          }
+        }
+      }
+    },
+    "삭제된 로그는 다시 복구할 수 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted logs can't be recovered."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제된 로그는 다시 복구할 수 없습니다."
+          }
+        }
+      }
+    },
+    "삭제된 앨범은 다시 복구할 수 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted albums can't be recovered."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제된 앨범은 다시 복구할 수 없습니다."
+          }
+        }
+      }
+    },
     "서비스 이용약관" : {
       "localizations" : {
         "en" : {
@@ -573,6 +829,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "서비스 이용약관"
+          }
+        }
+      }
+    },
+    "신고 사유를 선택해주세요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why are you reporting this?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신고 사유를 선택해주세요"
+          }
+        }
+      }
+    },
+    "신고에 실패했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send the report."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신고에 실패했습니다."
+          }
+        }
+      }
+    },
+    "신고처리가 완료되었습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your report has been submitted."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신고처리가 완료되었습니다."
+          }
+        }
+      }
+    },
+    "신고하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신고하기"
+          }
+        }
+      }
+    },
+    "신고하신 내용은 리트립 팀에서 신속하고 꼼꼼하게 검토하여\n안전한 서비스 환경을 만드는 데 반영하겠습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The RETRIP team will review your report promptly and carefully\nto keep the service safe."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신고하신 내용은 리트립 팀에서 신속하고 꼼꼼하게 검토하여\n안전한 서비스 환경을 만드는 데 반영하겠습니다."
+          }
+        }
+      }
+    },
+    "아래 '앨범 만들기'를 눌러 시작 해보세요!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap 'Create Album' below to get started!"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 '앨범 만들기'를 눌러 시작 해보세요!"
+          }
+        }
+      }
+    },
+    "아직 기록된 로그가 없어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No logs yet."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 기록된 로그가 없어요."
           }
         }
       }
@@ -673,6 +1041,86 @@
         }
       }
     },
+    "앨범 삭제" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 삭제"
+          }
+        }
+      }
+    },
+    "앨범 삭제에 실패했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete the album."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 삭제에 실패했습니다."
+          }
+        }
+      }
+    },
+    "앨범 수정" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 수정"
+          }
+        }
+      }
+    },
+    "앨범을 불러오지 못했습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your albums."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범을 불러오지 못했습니다."
+          }
+        }
+      }
+    },
+    "앨범을 삭제 하시겠어요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this album?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범을 삭제 하시겠어요?"
+          }
+        }
+      }
+    },
     "앨범을 제작하고 있어요. 잠시만 기다려 주세요!" : {
       "localizations" : {
         "en" : {
@@ -753,6 +1201,22 @@
         }
       }
     },
+    "여행 기록을 저장하려면 짧은 이야기를 작성해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a short story to save your travel log."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행 기록을 저장하려면 짧은 이야기를 작성해주세요."
+          }
+        }
+      }
+    },
     "여행 사진 한 장으로 시작하는\n이 세상에 하나뿐인 사운드트랙" : {
       "localizations" : {
         "en" : {
@@ -765,6 +1229,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "여행 사진 한 장으로 시작하는\n이 세상에 하나뿐인 사운드트랙"
+          }
+        }
+      }
+    },
+    "여행지에서 느꼈던 추억을 기록해보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write about the memories from your trip."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행지에서 느꼈던 추억을 기록해보세요."
           }
         }
       }
@@ -945,6 +1425,22 @@
         }
       }
     },
+    "이야기를 작성해야 저장할 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a story before saving."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이야기를 작성해야 저장할 수 있어요."
+          }
+        }
+      }
+    },
     "이용약관" : {
       "localizations" : {
         "en" : {
@@ -957,6 +1453,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "이용약관"
+          }
+        }
+      }
+    },
+    "일시정지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시정지"
           }
         }
       }
@@ -977,6 +1489,102 @@
         }
       }
     },
+    "재생" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생"
+          }
+        }
+      }
+    },
+    "저작권 침해 의심" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspected copyright infringement"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저작권 침해 의심"
+          }
+        }
+      }
+    },
+    "저장" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장"
+          }
+        }
+      }
+    },
+    "저장 중 오류가 발생했어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong while saving."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 중 오류가 발생했어요."
+          }
+        }
+      }
+    },
+    "저장공간이 부족해요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough storage space."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장공간이 부족해요."
+          }
+        }
+      }
+    },
+    "접기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "접기"
+          }
+        }
+      }
+    },
     "지금 나가면 작성 중인 문의가 사라져요." : {
       "localizations" : {
         "en" : {
@@ -993,6 +1601,22 @@
         }
       }
     },
+    "지금 나가면 작성 중인 소중한 기록들이 사라져요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you leave now, what you've written will be lost."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 나가면 작성 중인 소중한 기록들이 사라져요."
+          }
+        }
+      }
+    },
     "지금은 로그인이 원활하지 않습니다.\n연결 상태를 확인하고 다시 시도해 주세요." : {
       "localizations" : {
         "en" : {
@@ -1005,6 +1629,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "지금은 로그인이 원활하지 않습니다.\n연결 상태를 확인하고 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "첫 번째 여행 앨범을 만들어보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create your first travel album."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 번째 여행 앨범을 만들어보세요."
           }
         }
       }

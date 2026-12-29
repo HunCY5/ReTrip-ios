@@ -39,9 +39,9 @@ enum ReportReason: CaseIterable {
     // 신고 화면에 표시할 문구
     var title: String {
         switch self {
-        case .inappropriateLyrics: return "부적절하거나 불쾌한 가사"
-        case .copyrightViolation:  return "저작권 침해 의심"
-        case .etc:                 return "기타"
+        case .inappropriateLyrics: return String(localized: "부적절하거나 불쾌한 가사")
+        case .copyrightViolation:  return String(localized: "저작권 침해 의심")
+        case .etc:                 return String(localized: "기타")
         }
     }
 }

@@ -191,8 +191,8 @@ struct AlbumDetailView: View {
             // 앨범 삭제 확인 팝업
             if logViewModel.showDeleteConfirm {
                 ExitPopupView(
-                    title: "앨범을 삭제 하시겠어요?",
-                    message: "삭제된 앨범은 다시 복구할 수 없습니다.",
+                    title: String(localized: "앨범을 삭제 하시겠어요?"),
+                    message: String(localized: "삭제된 앨범은 다시 복구할 수 없습니다."),
                     onCancel: { logViewModel.dismissDeleteConfirm() },
                     onConfirm: { Task { await logViewModel.confirmDeleteAlbum() } }
                 )
@@ -201,8 +201,8 @@ struct AlbumDetailView: View {
             // 로그 삭제 확인 팝업
             if logViewModel.showDeleteLogConfirm {
                 ExitPopupView(
-                    title: "로그를 삭제하시겠어요?",
-                    message: "삭제된 로그는 다시 복구할 수 없습니다.",
+                    title: String(localized: "로그를 삭제하시겠어요?"),
+                    message: String(localized: "삭제된 로그는 다시 복구할 수 없습니다."),
                     onCancel: { logViewModel.dismissDeleteLogConfirm() },
                     onConfirm: { Task { await logViewModel.confirmDeleteLog() } }
                 )
@@ -232,7 +232,7 @@ struct AlbumDetailView: View {
             if isStorageFullToastVisible {
                 VStack {
                     Spacer()
-                    AppToastView(message: "저장공간이 부족해요.")
+                    AppToastView(message: String(localized: "저장공간이 부족해요."))
                         .padding(.bottom, 40)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -574,10 +574,10 @@ private extension AlbumDetailView {
         HStack(spacing: Constants.actionButtonSpacing) {
             /// 재생/일시정지
             AlbumDetailActionButton(
-                title: musicService.isPlaying ? "일시정지" : "재생",
+                title: musicService.isPlaying ? String(localized: "일시정지") : String(localized: "재생"),
                 systemImageName: musicService.isPlaying ? "Controls/Pause" : "Controls/Play",
                 isAssetImage: true,
-                referenceTitle: "일시정지",
+                referenceTitle: String(localized: "일시정지"),
                 action: {
                     guard logViewModel.isMusicUrlReady else { return }
                     toggleMusic()
@@ -588,7 +588,7 @@ private extension AlbumDetailView {
             
             /// 로그 작성 버튼
             AlbumDetailActionButton(
-                title: "로그 작성",
+                title: String(localized: "로그 작성"),
                 systemImageName: "pencil.line",
                 iconColor: Color("appPrimary/500"),
                 action: { logPresentation = .create }
@@ -652,10 +652,10 @@ private extension AlbumDetailView {
                     Color.clear.frame(height: actionButtonsOverlayY)
                     HStack(spacing: Constants.actionButtonSpacing) {
                         AlbumDetailActionButton(
-                            title: musicService.isPlaying ? "일시정지" : "재생",
+                            title: musicService.isPlaying ? String(localized: "일시정지") : String(localized: "재생"),
                             systemImageName: musicService.isPlaying ? "Controls/Pause" : "Controls/Play",
                             isAssetImage: true,
-                            referenceTitle: "일시정지",
+                            referenceTitle: String(localized: "일시정지"),
                             action: {
                                 guard logViewModel.isMusicUrlReady else { return }
                                 toggleMusic()
@@ -666,7 +666,7 @@ private extension AlbumDetailView {
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 28))
                         
                         AlbumDetailActionButton(
-                            title: "로그 작성",
+                            title: String(localized: "로그 작성"),
                             systemImageName: "pencil.line",
                             iconColor: Color("appPrimary/500"),
                             action: { logPresentation = .create }

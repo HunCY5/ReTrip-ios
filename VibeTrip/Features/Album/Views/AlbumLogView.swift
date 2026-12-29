@@ -297,8 +297,8 @@ private extension AlbumLogView {
     
     var placeholderText: String {
         viewModel.hasPhotos
-        ? "여행 기록을 저장하려면 짧은 이야기를 작성해주세요."
-        : "여행지에서 느꼈던 추억을 기록해보세요."
+        ? String(localized: "여행 기록을 저장하려면 짧은 이야기를 작성해주세요.")
+        : String(localized: "여행지에서 느꼈던 추억을 기록해보세요.")
     }
     
     var toastBottomPaddingFromToolbar: CGFloat {
@@ -316,7 +316,7 @@ private extension AlbumLogView {
                 // 카메라 아이콘
                 Button {
                     guard viewModel.totalPhotoCount < 5 else {
-                        viewModel.showToast("사진은 최대 5장까지 고를 수 있어요")
+                        viewModel.showToast(String(localized: "사진은 최대 5장까지 고를 수 있어요"))
                         return
                     }
                     isPhotoPickerPresented = true
@@ -355,8 +355,8 @@ private extension AlbumLogView {
     // 종료 확인 팝업
     var exitPopup: some View {
         ExitPopupView(
-            title: "작성을 멈출까요?",
-            message: "지금 나가면 작성 중인 소중한 기록들이 사라져요.",
+            title: String(localized: "작성을 멈출까요?"),
+            message: String(localized: "지금 나가면 작성 중인 소중한 기록들이 사라져요."),
             onCancel: {
                 viewModel.isExitAlertPresented = false
             },
@@ -364,8 +364,8 @@ private extension AlbumLogView {
                 viewModel.isExitAlertPresented = false
                 dismiss()
             },
-            confirmTitle: "나가기",
-            cancelTitle: "계속 작성하기"
+            confirmTitle: String(localized: "나가기"),
+            cancelTitle: String(localized: "계속 작성하기")
         )
     }
 
@@ -378,8 +378,8 @@ private extension AlbumLogView {
     // 네비게이션 타이틀 분기
     var navTitle: String {
         switch viewModel.mode {
-        case .create: return "로그 작성"
-        case .edit:   return "로그 수정"
+        case .create: return String(localized: "로그 작성")
+        case .edit:   return String(localized: "로그 수정")
         }
     }
 
