@@ -910,4 +910,27 @@ final class MainPageViewModelTests: XCTestCase {
         XCTAssertEqual(receivedFailedIds, [10])
         cancellable.cancel()
     }
+
+    // 이미 실패 처리한 앨범의 대기 화면을 새로 열어 실패를 다시 확인 -> 실패 신호는 다시 전달, 실패 이벤트는 1회만 전송
+    func test_startWatchingCreation_afterFailure_sendsSignalAgainWithoutLogging() async {
+        let stub = PollingStubAlbumService(albums: [])
+        stub.failedAlbumIds = [10]
+        let analytics = MockAnalyticsService()
+        sut = MainPageViewModel(albumService: stub, pollingInterval: 0,
+                                notificationAuthorizationChecker: { .authorized },
+                                analytics: analytics,
+                                pendingCreateStore: pendingCreateStore)
+        sut.markPendingCreate(albumId: 10)
+        var receivedFailedIds: [Int?] = []
+        let cancellable = sut.$lastFailedAlbumId
+            .dropFirst()
+            .sink { receivedFailedIds.append($0) }
+
+        sut.handleMusicGenerationFailedPush(albumId: 10)
+        await sut.startWatchingCreation(albumId: 10)
+
+        XCTAssertEqual(receivedFailedIds, [10, 10])
+        XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+        cancellable.cancel()
+    }
 }
