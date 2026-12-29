@@ -409,14 +409,45 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         XCTAssertFalse(detail.withLyrics)
     }
 
-    // 조회 결과 없음(본인 앨범 아님 등) -> throw
-    func test_fetchAlbum_notFound_throws() async {
+    // 재생성 중 -> 이전 음악이 남아 있어도 재생 URL 없이 생성 중으로 처리
+    func test_fetchAlbum_regeneratingMusic_hasNoMusicUrl() async throws {
+        let json = Self.detailJSON(music: """
+        {"genre":"LO_FI","with_lyrics":false,"vocal_gender":"N","status":"CREATING","music_path":"member/previous.mp3"}
+        """)
+        SupabaseStubURLProtocol.handler = { SupabaseStub.response(json, for: $0) }
+
+        let detail = try await sut.fetchAlbum(albumId: Constants.albumId)
+
+        XCTAssertNil(detail.musicUrl)
+        XCTAssertEqual(detail.musicStatus, .creating)
+    }
+
+    // 조회 결과 없음(삭제됨·본인 앨범 아님) -> albumNotFound
+    func test_fetchAlbum_notFound_throwsAlbumNotFound() async {
         SupabaseStubURLProtocol.handler = { SupabaseStub.response(Self.notFoundJSON, statusCode: 406, for: $0) }
 
         do {
             _ = try await sut.fetchAlbum(albumId: Constants.albumId)
             XCTFail("에러가 throw되어야 합니다")
-        } catch {}
+        } catch {
+            guard case AlbumError.albumNotFound = error else {
+                return XCTFail("albumNotFound여야 합니다: \(error)")
+            }
+        }
+    }
+
+    // 서버 오류 -> 삭제된 앨범으로 취급하지 않음
+    func test_fetchAlbum_serverError_isNotAlbumNotFound() async {
+        SupabaseStubURLProtocol.handler = { SupabaseStub.response(Self.errorJSON, statusCode: 500, for: $0) }
+
+        do {
+            _ = try await sut.fetchAlbum(albumId: Constants.albumId)
+            XCTFail("에러가 throw되어야 합니다")
+        } catch {
+            if case AlbumError.albumNotFound = error {
+                XCTFail("서버 오류를 삭제된 앨범으로 처리하면 안 됩니다")
+            }
+        }
     }
 
     // MARK: - updateAlbum

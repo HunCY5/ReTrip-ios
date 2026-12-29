@@ -233,6 +233,13 @@ final class MainPageViewModel: ObservableObject {
         }
     }
 
+    // 알림으로 생성 대기 화면을 새로 열 때 호출: 완료·실패 확인 시작
+    // 이미 실패 처리한 앨범도 새로 연 대기 화면에서 실패를 안내할 수 있도록 실패 신호를 다시 허용
+    func startWatchingCreation(albumId: Int) async {
+        failedAlbumIds.remove(albumId)
+        await handleAlbumCompleted(albumId: albumId)
+    }
+
     // musicUrl 조회: 즉시 1회 확인 후 5초 간격, 최대 maximumPollingAttempts회
     private func pollMusic(for albumId: Int) async {
         for attempt in 0..<maximumPollingAttempts {

@@ -322,6 +322,8 @@ enum AlbumError: Error {
     case unauthorized
     // 하루 음악 생성 횟수를 모두 사용함
     case dailyLimitExceeded
+    // 조회한 앨범이 없음 (삭제됨·본인 앨범 아님)
+    case albumNotFound
     case unknown
 }
 
