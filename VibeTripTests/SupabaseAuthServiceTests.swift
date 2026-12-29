@@ -17,6 +17,7 @@ final class SupabaseAuthServiceTests: XCTestCase {
         static let appleProvider = "apple"
         static let kakaoProvider = "kakao"
         static let unknownProvider = "google"
+        static let userDefaultsSuiteName = "SupabaseAuthServiceTests"
     }
 
     // MARK: - loginProvider(of:)
@@ -57,6 +58,60 @@ final class SupabaseAuthServiceTests: XCTestCase {
         let user = makeUser(signUpProvider: Fixture.unknownProvider, identityProviders: [Fixture.unknownProvider])
 
         XCTAssertNil(SupabaseAuthService.loginProvider(of: user))
+    }
+
+    // MARK: - signedInProvider(of:recordedProvider:)
+
+    // 기기에 기록이 있으면 연결된 계정과 관계없이 기록 사용
+    func test_signedInProvider_기록있음_기록반환() {
+        let user = makeUser(
+            signUpProvider: Fixture.kakaoProvider,
+            identityProviders: [Fixture.kakaoProvider, Fixture.appleProvider]
+        )
+
+        XCTAssertEqual(SupabaseAuthService.signedInProvider(of: user, recordedProvider: .kakao), .kakao)
+        XCTAssertEqual(SupabaseAuthService.signedInProvider(of: user, recordedProvider: .apple), .apple)
+    }
+
+    // 기록이 없으면 연결된 계정이 하나일 때만 표시
+    func test_signedInProvider_기록없음_계정하나일때만반환() {
+        let cases: [(signUp: String, linked: [String]?, expected: LoginProvider?)] = [
+            (Fixture.kakaoProvider, [Fixture.kakaoProvider], .kakao),
+            (Fixture.appleProvider, [Fixture.appleProvider], .apple),
+            (Fixture.kakaoProvider, nil, .kakao),
+            (Fixture.kakaoProvider, [Fixture.kakaoProvider, Fixture.appleProvider], nil),
+            (Fixture.unknownProvider, [Fixture.unknownProvider], nil)
+        ]
+        for testCase in cases {
+            let user = makeUser(signUpProvider: testCase.signUp, identityProviders: testCase.linked)
+            XCTAssertEqual(
+                SupabaseAuthService.signedInProvider(of: user, recordedProvider: nil),
+                testCase.expected,
+                "\(testCase)"
+            )
+        }
+    }
+
+    // MARK: - LoginProviderStore
+
+    // 같은 회원의 기록만 반환하고, 새로 로그인하면 교체, 제거하면 없음
+    func test_loginProviderStore_회원별기록() throws {
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: Fixture.userDefaultsSuiteName))
+        userDefaults.removePersistentDomain(forName: Fixture.userDefaultsSuiteName)
+        defer { userDefaults.removePersistentDomain(forName: Fixture.userDefaultsSuiteName) }
+        let store = LoginProviderStore(userDefaults: userDefaults)
+        let memberId = UUID()
+        XCTAssertNil(store.provider(memberId: memberId))
+
+        store.save(.kakao, memberId: memberId)
+        XCTAssertEqual(store.provider(memberId: memberId), .kakao)
+        XCTAssertNil(store.provider(memberId: UUID()))
+
+        store.save(.apple, memberId: memberId)
+        XCTAssertEqual(store.provider(memberId: memberId), .apple)
+
+        store.remove()
+        XCTAssertNil(store.provider(memberId: memberId))
     }
 
     // MARK: - Helpers

@@ -56,6 +56,7 @@ final class MockSessionAuthService: SessionAuthServiceProtocol {
 
     // 현재 로그인 제공자 시뮬레이션
     var currentProvider: LoginProvider? = nil
+    var signedInProvider: LoginProvider? = nil
 
     // 기기 세션 제거 호출 검증용
     private(set) var clearLocalSessionCount = 0

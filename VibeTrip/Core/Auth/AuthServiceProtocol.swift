@@ -59,6 +59,9 @@ protocol SessionAuthServiceProtocol {
     /// 현재 회원의 소셜 제공자 (애플 계정이 연결되어 있으면 애플, 로그인 상태가 아니면 nil)
     var currentProvider: LoginProvider? { get }
 
+    /// 이번에 로그인한 소셜 제공자 (화면 표시용, 확실하지 않으면 nil)
+    var signedInProvider: LoginProvider? { get }
+
     /// 탈퇴 후: 서버 요청 없이 기기에 저장된 세션만 제거 (세션 종료 이벤트로 로그인 화면 복귀)
     func clearLocalSession() async
 }

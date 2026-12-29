@@ -110,3 +110,40 @@ order by id desc;
 ### 디스코드 알림 설정
 
 [AI 음악 신고의 디스코드 알림 설정](#디스코드-알림-설정)과 같은 방법으로 문의용 채널의 웹후크를 만들고, `DISCORD_INQUIRY_WEBHOOK_URL` 이름으로 등록합니다. 실패 기록은 `send-inquiry` 함수의 로그에서 확인합니다.
+
+## 하루 음악 생성 횟수 제한
+
+회원별로 하루에 만들 수 있는 음악 수를 `music_generation_policy` 테이블의 `daily_limit`으로 관리합니다. 배포용 앱과 개발용 앱의 모든 회원에게 함께 적용되며, 앱을 배포하지 않아도 바로 반영됩니다.
+
+| daily_limit | 동작 |
+| --- | --- |
+| 비어 있음(`null`) | 무제한. 앱에 남은 횟수를 표시하지 않음 |
+| 1 이상 | 하루에 그 횟수까지 생성 가능 |
+| 0 | 모든 생성 요청 거절 |
+
+- 한국 시간 자정에 초기화되고, 음악 재생성도 같은 횟수에 포함됩니다.
+- 생성에 실패하면 횟수를 돌려줍니다. 앨범을 삭제해도 사용한 횟수는 줄지 않습니다.
+- 횟수 안내가 없는 1.0.9 이하 앱에서는 제한에 걸리면 일반 오류로 표시됩니다. 안내가 들어간 앱을 출시한 뒤 제한을 설정합니다.
+
+### 제한 변경
+
+Supabase 대시보드의 SQL Editor에서 실행합니다.
+
+```sql
+update public.music_generation_policy set daily_limit = 5;
+```
+
+문제가 생기면 무제한으로 되돌립니다.
+
+```sql
+update public.music_generation_policy set daily_limit = null;
+```
+
+### 오늘 사용 현황 조회
+
+```sql
+select member_id, public.count_today_music_generations(member_id) as used_count
+from public.music_generation_usage
+group by member_id
+order by used_count desc;
+```

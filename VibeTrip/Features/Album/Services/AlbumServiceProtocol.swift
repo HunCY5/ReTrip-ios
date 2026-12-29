@@ -100,6 +100,8 @@ final class AlbumService: AlbumServiceProtocol {
 
     // 인증 거부 HTTP 상태 코드
     private static let unauthorizedStatusCode = 401
+    // 하루 음악 생성 횟수를 넘었을 때의 HTTP 상태 코드
+    private static let tooManyRequestsStatusCode = 429
     // 로그인 세션이 없거나 만료되어 갱신할 수 없는 경우의 오류 코드
     private static let sessionExpiredErrorCodes: [Auth.ErrorCode] = [
         .sessionNotFound, .sessionExpired, .refreshTokenNotFound, .refreshTokenAlreadyUsed
@@ -461,10 +463,14 @@ final class AlbumService: AlbumServiceProtocol {
             genre: genre.serverValue(for: lyricsOption),
             vocalGender: vocalGender?.serverValue ?? Self.noVocalServerValue
         )
-        try await supabase.functions.invoke(
-            EdgeFunction.generateMusic,
-            options: FunctionInvokeOptions(body: payload)
-        )
+        do {
+            try await supabase.functions.invoke(
+                EdgeFunction.generateMusic,
+                options: FunctionInvokeOptions(body: payload)
+            )
+        } catch FunctionsError.httpError(Self.tooManyRequestsStatusCode, _) {
+            throw AlbumError.dailyLimitExceeded
+        }
     }
 
     // 음악 생성을 시작하지 못한 앨범 정리

@@ -16,10 +16,11 @@ final class MakeAlbumViewModel: ObservableObject {
 
     // MARK: - 로딩 화면 에러 상태
 
-    // networkError: 재시도 팝업 / fatalError: 확인 단일 버튼 팝업
+    // networkError: 재시도 팝업 / fatalError, limitExceeded: 확인 단일 버튼 팝업
     enum AlbumCreationLoadingError {
         case networkError
         case fatalError
+        case limitExceeded
     }
 
     // MARK: - Input State
@@ -39,12 +40,18 @@ final class MakeAlbumViewModel: ObservableObject {
     @Published var isExitAlertPresented = false
     @Published var isDatePickerPresented = false
     @Published var isGenreDescriptionPresented = false
+
+    // 오늘 음악 생성 횟수 (조회 전이거나 실패하면 nil -> 안내 없이 진행)
+    @Published private(set) var musicQuota: MusicQuota?
+    // 오늘 횟수를 모두 사용한 경우의 안내 팝업
+    @Published private(set) var isLimitAlertPresented = false
     
     // 날짜 선택 시트에서 임시 편집 중인 값
     @Published var stagedStartDate = Date()
     @Published var stagedEndDate: Date?
     
     private let albumService: AlbumServiceProtocol
+    private let quotaService: MusicQuotaServiceProtocol
     private let analytics: AnalyticsServiceProtocol
 
     // 네트워크 오류 시 생성 데이터 보관 -> 재시도에 사용
@@ -58,6 +65,7 @@ final class MakeAlbumViewModel: ObservableObject {
 
     init(
         albumService: AlbumServiceProtocol = AlbumService(),
+        quotaService: MusicQuotaServiceProtocol = MusicQuotaService(),
         analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService(),
         retrySource: MakeAlbumRetrySource? = nil,
         coverImageLoader: @escaping @Sendable (URL) async throws -> Data = { url in
@@ -65,6 +73,7 @@ final class MakeAlbumViewModel: ObservableObject {
         }
     ) {
         self.albumService = albumService
+        self.quotaService = quotaService
         self.analytics = analytics
         self.coverImageLoader = coverImageLoader
         if let retrySource {
@@ -287,6 +296,16 @@ final class MakeAlbumViewModel: ObservableObject {
         stagedEndDate = date
     }
     
+    // MARK: - Music Quota
+
+    // 화면 진입 시 오늘 횟수 조회: 모두 사용했으면 입력 전에 안내
+    // - 조회에 실패하면 막지 않음 (실제 제한은 생성 요청 시 서버에서 적용)
+    func loadMusicQuota() async {
+        guard let quota = try? await quotaService.fetchQuota() else { return }
+        musicQuota = quota
+        isLimitAlertPresented = quota.isExhausted
+    }
+
     // MARK: - Step Navigation
 
     // 필수 입력 완료 시 선택 입력 단계로 이동
@@ -309,11 +328,13 @@ final class MakeAlbumViewModel: ObservableObject {
     // onSuccess: 생성 완료(albumId 전달)
     // onNetworkError: 네트워크 오류 시 재시도 클로저 전달
     // onFatalError: 재시도 불가 오류 시 확인 팝업 트리거
+    // onLimitExceeded: 하루 횟수를 넘어 거절된 경우 횟수 안내 팝업 트리거
     func submitAlbum(
         onStarted: @escaping () -> Void,
         onSuccess: @escaping (Int) -> Void,
         onNetworkError: @escaping (@escaping () -> Void) -> Void,
-        onFatalError: @escaping () -> Void
+        onFatalError: @escaping () -> Void,
+        onLimitExceeded: @escaping () -> Void
     ) {
         guard let photoData = selectedPhotoImage?.albumCoverUploadData(),
               let startDate = album.startDate,
@@ -339,7 +360,8 @@ final class MakeAlbumViewModel: ObservableObject {
                 isRetry: false,
                 onSuccess: onSuccess,
                 onNetworkError: onNetworkError,
-                onFatalError: onFatalError
+                onFatalError: onFatalError,
+                onLimitExceeded: onLimitExceeded
             )
         }
     }
@@ -350,7 +372,8 @@ final class MakeAlbumViewModel: ObservableObject {
         isRetry: Bool,
         onSuccess: @escaping (Int) -> Void,
         onNetworkError: @escaping (@escaping () -> Void) -> Void,
-        onFatalError: @escaping () -> Void
+        onFatalError: @escaping () -> Void,
+        onLimitExceeded: @escaping () -> Void
     ) async {
         do {
             let response = try await albumService.createAlbum(request: request)
@@ -370,11 +393,15 @@ final class MakeAlbumViewModel: ObservableObject {
                         isRetry: true,
                         onSuccess: onSuccess,
                         onNetworkError: onNetworkError,
-                        onFatalError: onFatalError
+                        onFatalError: onFatalError,
+                        onLimitExceeded: onLimitExceeded
                     )
                 }
             }
             onNetworkError(retryAction)
+        } catch AlbumError.dailyLimitExceeded {
+            // 생성 실패가 아닌 정책에 따른 거절이므로 album_create_fail은 전송하지 않음
+            onLimitExceeded()
         } catch {
             #if DEBUG
             print("[AlbumCreate][Flow] fatalError isRetry=\(isRetry) error=\(error)")
@@ -398,7 +425,7 @@ final class MakeAlbumViewModel: ObservableObject {
             return .serverError
         case .unauthorized:
             return .unauthorized
-        case .unknown, nil:
+        case .dailyLimitExceeded, .unknown, nil:
             return .unknown
         }
     }

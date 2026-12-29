@@ -16,8 +16,12 @@ import FirebaseMessaging
     // MARK: - Published
     
     @Published private(set) var userProfile: UserProfile?
+    // 로그인한 소셜 계정 (알 수 없으면 nil -> 아이콘 미표시)
+    @Published private(set) var signedInProvider: LoginProvider?
     @Published private(set) var albumCount: Int = 0
     @Published private(set) var logCount: Int = 0
+    // 오늘 음악 생성 횟수 (한 번도 조회하지 못했으면 nil -> 배지 미표시)
+    @Published private(set) var musicQuota: MusicQuota?
     @Published private(set) var isNotificationEnabled: Bool
     @Published private(set) var isAnalyticsCollectionEnabled: Bool
     @Published var isWithdrawalAlertPresented: Bool = false
@@ -33,6 +37,7 @@ import FirebaseMessaging
     // MARK: - Private
 
     private let userService: UserServiceProtocol
+    private let quotaService: MusicQuotaServiceProtocol
     private let sessionAuthService: SessionAuthServiceProtocol
     // 탈퇴 시 Apple 재인증·카카오 연결 끊기
     private let appleAuthService: AppleAuthServiceProtocol
@@ -57,6 +62,7 @@ import FirebaseMessaging
     // nonisolated: SwiftUI @StateObject가 nonisolated context에서 생성 가능하도록
     nonisolated init(
         userService: UserServiceProtocol = UserService(),
+        quotaService: MusicQuotaServiceProtocol = MusicQuotaService(),
         sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService(),
         appleAuthService: AppleAuthServiceProtocol = AppleAuthService(),
         kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService(),
@@ -65,6 +71,7 @@ import FirebaseMessaging
         analyticsCollectionSetting: AnalyticsCollectionSetting = AnalyticsCollectionSetting()
     ) {
         self.userService = userService
+        self.quotaService = quotaService
         self.sessionAuthService = sessionAuthService
         self.appleAuthService = appleAuthService
         self.kakaoAuthService = kakaoAuthService
@@ -80,6 +87,7 @@ import FirebaseMessaging
     // MARK: - Methods
     
     func loadProfile() async {
+        signedInProvider = sessionAuthService.signedInProvider
         isLoading = true
         defer { isLoading = false }
         do {
@@ -91,6 +99,13 @@ import FirebaseMessaging
         } catch {
             showToast("프로필을 불러오지 못했어요.")
         }
+    }
+
+    // 오늘 음악 생성 횟수 조회
+    // - 실패하면 오류 안내 없이 이전 횟수 유지 (잠깐의 네트워크 오류로 보이던 배지가 사라지지 않도록)
+    func loadMusicQuota() async {
+        guard let quota = try? await quotaService.fetchQuota() else { return }
+        musicQuota = quota
     }
 
     // 실제 시스템 권한 상태와 토글 동기화

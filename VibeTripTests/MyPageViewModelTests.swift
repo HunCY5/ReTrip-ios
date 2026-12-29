@@ -60,6 +60,31 @@ final class MyPageViewModelTests: XCTestCase {
         super.tearDown()
     }
 
+    // 횟수 조회 성공 -> 값 갱신, 실패 -> 오류 안내 없이 이전 값 유지
+    func test_loadMusicQuota() async {
+        let quota = MusicQuota(dailyLimit: 5, usedCount: 2)
+        let updatedQuota = MusicQuota(dailyLimit: 5, usedCount: 3)
+        let quotaService = StubMusicQuotaService(quota: nil)
+        sut = MyPageViewModel(userService: mockUserService, quotaService: quotaService)
+
+        // 한 번도 조회하지 못함 -> 배지 미표시
+        await sut.loadMusicQuota()
+        XCTAssertNil(sut.musicQuota)
+
+        quotaService.quota = quota
+        await sut.loadMusicQuota()
+        XCTAssertEqual(sut.musicQuota, quota)
+
+        quotaService.quota = nil
+        await sut.loadMusicQuota()
+        XCTAssertEqual(sut.musicQuota, quota)
+
+        quotaService.quota = updatedQuota
+        await sut.loadMusicQuota()
+        XCTAssertEqual(sut.musicQuota, updatedQuota)
+        XCTAssertNil(sut.toastMessage)
+    }
+
     // 문의하기 선택 -> 문의 화면 표시, 접수되면 체크 아이콘으로 안내
     func test_inquiry_presentsAndShowsSentToast() async {
         sut.showInquiry()
@@ -75,8 +100,11 @@ final class MyPageViewModelTests: XCTestCase {
 
     // 프로필 조회 성공 시 userProfile, albumCount, logCount 정상 설정
     func test_loadProfile_success() async {
+        mockSessionAuthService.signedInProvider = .kakao
+
         await sut.loadProfile()
 
+        XCTAssertEqual(sut.signedInProvider, .kakao)
         XCTAssertNotNil(sut.userProfile)
         XCTAssertEqual(sut.userProfile?.nickname, UserProfile.mock.nickname)
         XCTAssertEqual(sut.userProfile?.email, UserProfile.mock.email)

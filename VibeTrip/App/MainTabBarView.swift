@@ -317,6 +317,11 @@ struct MainTabBarView: View {
                         // 재시도 불가 오류: 확인 팝업 표시
                         isAlbumCreating = false
                         albumLoadingError = .fatalError
+                    },
+                    onLimitExceeded: {
+                        // 하루 횟수 초과: 횟수 안내 팝업 표시
+                        isAlbumCreating = false
+                        albumLoadingError = .limitExceeded
                     }
                 )
                 .transition(makeAlbumTransition)

@@ -37,6 +37,10 @@ final class EditAlbumViewModel: ObservableObject {
 
     @Published private(set) var isLoading: Bool = false
     @Published var toastMessage: String? = nil
+    // 오늘 음악 생성 횟수 (조회 전이거나 실패하면 nil -> 안내 없이 진행)
+    @Published private(set) var musicQuota: MusicQuota? = nil
+    // 횟수 초과로 음악은 재생성하지 못하고 앨범 정보만 저장된 경우의 안내 팝업
+    @Published private(set) var isMetadataOnlySavedAlertPresented: Bool = false
 
     // MARK: - 원본 스냅샷 (hasChanges 비교용)
 
@@ -57,6 +61,7 @@ final class EditAlbumViewModel: ObservableObject {
 
     private let albumId: Int
     private let albumService: AlbumServiceProtocol
+    private let quotaService: MusicQuotaServiceProtocol
     private let analytics: AnalyticsServiceProtocol
     let onSaved: (EditAlbumSaveOutcome) -> Void
 
@@ -89,11 +94,13 @@ final class EditAlbumViewModel: ObservableObject {
     nonisolated init(
         albumId: Int,
         albumService: AlbumServiceProtocol = AlbumService(),
+        quotaService: MusicQuotaServiceProtocol = MusicQuotaService(),
         analytics: AnalyticsServiceProtocol,
         onSaved: @escaping (EditAlbumSaveOutcome) -> Void
     ) {
         self.albumId = albumId
         self.albumService = albumService
+        self.quotaService = quotaService
         self.analytics = analytics
         self.onSaved = onSaved
     }
@@ -138,6 +145,22 @@ final class EditAlbumViewModel: ObservableObject {
         originalCommentary = commentary
     }
 
+    // MARK: - Music Regeneration
+
+    // 화면 진입 시 오늘 횟수 조회 (실패하면 막지 않음, 실제 제한은 재생성 요청 시 서버에서 적용)
+    func loadMusicQuota() async {
+        musicQuota = try? await quotaService.fetchQuota()
+    }
+
+    // 음악 재생성 여부 선택: 오늘 횟수를 모두 사용했으면 재생성을 선택하지 않고 안내
+    func selectRegenerateMusic(_ isSelected: Bool) {
+        if isSelected, let musicQuota, musicQuota.isExhausted {
+            toastMessage = musicQuota.remainingGuide
+            return
+        }
+        regenerateMusic = isSelected
+    }
+
     // MARK: - Submit
 
     func submitEdit() async {
@@ -171,8 +194,20 @@ final class EditAlbumViewModel: ObservableObject {
                 .musicRegenerated: regenerateMusic
             ])
             onSaved(regenerateMusic ? .regenerated : .metadataUpdated)
+        } catch AlbumError.dailyLimitExceeded {
+            // 앨범 정보는 이미 저장됐고 음악 재생성만 거절된 상태
+            analytics.log(.albumEditComplete, parameters: [
+                .musicRegenerated: false
+            ])
+            isMetadataOnlySavedAlertPresented = true
         } catch {
             toastMessage = "수정에 실패했어요. 다시 시도해 주세요."
         }
+    }
+
+    // 앨범 정보만 저장된 안내 확인: 저장된 정보로 화면 갱신
+    func confirmMetadataOnlySaved() {
+        isMetadataOnlySavedAlertPresented = false
+        onSaved(.metadataUpdated)
     }
 }
