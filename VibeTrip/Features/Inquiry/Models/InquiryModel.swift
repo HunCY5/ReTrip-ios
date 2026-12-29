@@ -20,9 +20,9 @@ enum InquiryCategory: CaseIterable, Identifiable {
     // 문의 화면에 표시할 문구
     var title: String {
         switch self {
-        case .bug:        return "오류 신고"
-        case .suggestion: return "기능 제안"
-        case .etc:        return "기타"
+        case .bug:        return String(localized: "오류 신고")
+        case .suggestion: return String(localized: "기능 제안")
+        case .etc:        return String(localized: "기타")
         }
     }
 }

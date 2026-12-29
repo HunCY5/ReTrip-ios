@@ -4,6 +4,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   AlarmType,
   buildAlarmContent,
+  buildPushContent,
   buildPushPayload,
 } from "../_shared/alarm.ts";
 
@@ -70,4 +71,30 @@ Deno.test("푸시 데이터: 알림 종류·앨범·재생성 여부 전달", ()
     buildPushPayload(buildAlarmContent("completed", "제목"), ALBUM_ID),
     { type: "COMPLETED", data: { albumId: ALBUM_ID, isRegeneration: false } },
   );
+});
+
+Deno.test("알림 문구: 영어 (한국어가 남지 않고 앨범 제목 포함)", () => {
+  assertEquals(
+    buildAlarmContent("completed", "Summer in Jeju", "en").description,
+    "Your one-of-a-kind 'Summer in Jeju' is complete. Listen to your music now.",
+  );
+  const kinds = [
+    "creating",
+    "completed",
+    "failed",
+    "regenerationFailed",
+  ] as const;
+  for (const kind of kinds) {
+    const { title, description } = buildAlarmContent(kind, null, "en");
+    assertEquals(/[가-힣]/.test(title + description), false);
+  }
+});
+
+Deno.test("푸시 내용: 언어가 달라도 앱이 해석하는 데이터는 같음", () => {
+  const korean = buildPushContent("regenerationFailed", null, ALBUM_ID, "ko");
+  const english = buildPushContent("regenerationFailed", null, ALBUM_ID, "en");
+
+  assertEquals(korean.title, "음악 재생성에 실패했습니다");
+  assertEquals(english.title, "Couldn't recreate your music");
+  assertEquals(english.payload, korean.payload);
 });

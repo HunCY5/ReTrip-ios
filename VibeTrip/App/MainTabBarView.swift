@@ -41,10 +41,10 @@ enum AppTab: Int, CaseIterable {
     // 탭 레이블 텍스트
     var label: String {
         switch self {
-        case .home:         return "홈"
-        case .makeAlbum:    return "앨범 만들기"
-        case .notification: return "알림"
-        case .myPage:       return "마이페이지"
+        case .home:         return String(localized: "홈")
+        case .makeAlbum:    return String(localized: "앨범 만들기")
+        case .notification: return String(localized: "알림")
+        case .myPage:       return String(localized: "마이페이지")
         }
     }
 }
@@ -56,8 +56,8 @@ struct MainTabBarView: View {
     private enum Constants {
         static let hideLoadingToastBottomPadding: CGFloat = 88
         static let hideLoadingToastAnimationDuration: Double = 3.0
-        static let deletedAlbumToastMessage = "이미 삭제된 앨범 입니다"
-        static let failedAlbumToastMessage = "음악 생성에 실패했어요. 다시 만들어 주세요."
+        static let deletedAlbumToastMessage = String(localized: "이미 삭제된 앨범 입니다")
+        static let failedAlbumToastMessage = String(localized: "음악 생성에 실패했어요. 다시 만들어 주세요.")
     }
 
     // 현재 선택된 탭 (기본값: 홈)
@@ -345,7 +345,7 @@ struct MainTabBarView: View {
                             isPresentingLoadingView = false
                             isPresentingMakeAlbum = false
                             hiddenLoadingToastIconName = "exclamationmark.circle"
-                            hiddenLoadingToastMessage = "앨범을 제작하고 있어요. 잠시만 기다려 주세요!"
+                            hiddenLoadingToastMessage = String(localized: "앨범을 제작하고 있어요. 잠시만 기다려 주세요!")
                         }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
                             withAnimation(.easeInOut(duration: 0.22)) {
@@ -429,7 +429,7 @@ struct MainTabBarView: View {
             isPresentingLoadingView = false
             isPresentingMakeAlbum = false
             hiddenLoadingToastIconName = "exclamationmark.circle"
-            hiddenLoadingToastMessage = "앨범 만들기를 취소했어요."
+            hiddenLoadingToastMessage = String(localized: "앨범 만들기를 취소했어요.")
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
             withAnimation(.easeInOut(duration: 0.22)) {
@@ -709,7 +709,7 @@ struct MainTabBarView: View {
             albumId: id,
             title: detail.title ?? "",
             destination: detail.region,
-            dateText: "\(formatDate(detail.travelStartDate)) - \(formatDate(detail.travelEndDate))",
+            dateText: TravelDateText.range(startRaw: detail.travelStartDate, endRaw: detail.travelEndDate),
             coverImageUrl: detail.coverImageUrl,
             contentState: .empty,
             musicUrl: detail.musicUrl
@@ -719,16 +719,6 @@ struct MainTabBarView: View {
             // 상세페이지 먼저 표시 -> 배경에서 탭 전환이 보이지 않게 처리
             presentedAlbumDetail = PendingAlbumDetailPresentation(displayModel: displayModel, source: source)
         }
-    }
-
-    private func formatDate(_ raw: String) -> String {
-        let input = DateFormatter()
-        input.dateFormat = "yyyy-MM-dd"
-        let output = DateFormatter()
-        output.locale = Locale(identifier: "ko_KR")
-        output.dateFormat = "yyyy년 M월 d일"
-        guard let date = input.date(from: raw) else { return raw }
-        return output.string(from: date)
     }
 }
 

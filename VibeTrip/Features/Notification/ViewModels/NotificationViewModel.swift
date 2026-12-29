@@ -49,7 +49,7 @@ final class NotificationViewModel: ObservableObject {
         do {
             let responses = try await alarmService.fetchAlarms()
             let logItems = responses.map {
-                "{alarmId: \($0.alarmId), albumId: \($0.albumId?.description ?? "nil"), alarmType: \($0.alarmType), title: \($0.title)}"
+                "{alarmId: \($0.alarmId), albumId: \($0.albumId?.description ?? "nil"), alarmType: \($0.alarmType)}"
             }.joined(separator: "\n")
             print("[Alarm API] \(logItems)")
             // 인메모리 읽음 ID와 UserDefaults 저장값의 합집합으로 읽음 상태 보존

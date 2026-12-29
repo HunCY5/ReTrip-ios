@@ -15,8 +15,8 @@ struct MakeAlbumView: View {
     
     private enum Constants {
         static let entryPopupDismissKey = "shouldShowMakeAlbumEntryPopup"
-        static let entryPopupTitle = "AI 음악을 만들까요?"
-        static let entryPopupMessage = "사진을 분석해 어울리는 노래를 만듭니다.\n데이터는 보안이 강화된 AI 엔진을 통해 분석되며\n음악 생성에만 활용됩니다."
+        static let entryPopupTitle = String(localized: "AI 음악을 만들까요?")
+        static let entryPopupMessage = String(localized: "사진을 분석해 어울리는 노래를 만듭니다.\n데이터는 보안이 강화된 AI 엔진을 통해 분석되며\n음악 생성에만 활용됩니다.")
         static let headerHeight: CGFloat = 44
     }
     
@@ -110,7 +110,7 @@ struct MakeAlbumView: View {
                     .toolbar(.hidden, for: .navigationBar)
                 }
                 
-                AppNavigationBar(title: "앨범 만들기", style: .blurAlways, onBackTap: handleBackTap)
+                AppNavigationBar(title: String(localized: "앨범 만들기"), style: .blurAlways, onBackTap: handleBackTap)
             }
             
             // 장르 설명 모달
@@ -156,8 +156,8 @@ struct MakeAlbumView: View {
         .overlay {
             if viewModel.isExitAlertPresented {
                 ExitPopupView(
-                    title: "작성을 멈출까요?",
-                    message: "지금 나가면 작성 중인 소중한 기록들이 사라져요.",
+                    title: String(localized: "작성을 멈출까요?"),
+                    message: String(localized: "지금 나가면 작성 중인 소중한 기록들이 사라져요."),
                     onCancel: {
                         viewModel.isExitAlertPresented = false
                     },
@@ -165,8 +165,8 @@ struct MakeAlbumView: View {
                         viewModel.isExitAlertPresented = false
                         onExit()
                     },
-                    confirmTitle: "나가기",
-                    cancelTitle: "계속 작성하기"
+                    confirmTitle: String(localized: "나가기"),
+                    cancelTitle: String(localized: "계속 작성하기")
                 )
             }
         }
@@ -195,7 +195,7 @@ struct MakeAlbumView: View {
                             onLimitExceeded: onLimitExceeded
                         )
                     },
-                    confirmTitle: "시작하기",
+                    confirmTitle: String(localized: "시작하기"),
                     doNotShowAgain: $doNotShowEntryPopupAgain
                 )
             }
@@ -370,8 +370,8 @@ private struct MakeAlbumRequiredInputContent: View {
                         
                         // 사진 섹션
                         albumSectionHeader(
-                            title: "사진",
-                            subtitle: "필수 선택",
+                            title: String(localized: "사진"),
+                            subtitle: String(localized: "필수 선택"),
                             showsIndicator: true,
                             subtitleWeight: .semiBold
                         )
@@ -385,8 +385,8 @@ private struct MakeAlbumRequiredInputContent: View {
                         
                         // 여행지 섹션
                         albumSectionHeader(
-                            title: "여행지",
-                            subtitle: "필수 입력 (최대 25자)",
+                            title: String(localized: "여행지"),
+                            subtitle: String(localized: "필수 입력 (최대 25자)"),
                             showsIndicator: true
                         )
                         
@@ -413,7 +413,7 @@ private struct MakeAlbumRequiredInputContent: View {
                                 let limited = String(newValue.prefix(25))
                                 if newValue != limited {
                                     destinationInput = limited
-                                    viewModel.showToast("여행지 이름은 25자까지만 쓸 수 있어요.")
+                                    viewModel.showToast(String(localized: "여행지 이름은 25자까지만 쓸 수 있어요."))
                                 }
                                 viewModel.album.travelDestination = limited
                             }
@@ -423,8 +423,8 @@ private struct MakeAlbumRequiredInputContent: View {
                     
                     VStack(alignment: .leading, spacing: 8) {
                         albumSectionHeader(
-                            title: "여행기간",
-                            subtitle: "필수 입력",
+                            title: String(localized: "여행기간"),
+                            subtitle: String(localized: "필수 입력"),
                             showsIndicator: true
                         )
                         
@@ -432,7 +432,7 @@ private struct MakeAlbumRequiredInputContent: View {
                             HStack {
                                 Text(
                                     viewModel.album.formattedTravelDateRange.isEmpty
-                                    ? "여행 기간을 입력해주세요."
+                                    ? String(localized: "여행 기간을 입력해주세요.")
                                     : viewModel.album.formattedTravelDateRange
                                 )
                                 .font(Font.setPretendard(weight: .regular, size: 14))
@@ -460,8 +460,8 @@ private struct MakeAlbumRequiredInputContent: View {
                     // MARK: - 가사 포함 여부
                     VStack(alignment: .leading, spacing: 8) {
                         albumSectionHeader(
-                            title: "가사 포함 여부",
-                            subtitle: "필수 선택",
+                            title: String(localized: "가사 포함 여부"),
+                            subtitle: String(localized: "필수 선택"),
                             showsIndicator: true
                         )
                         
@@ -480,8 +480,8 @@ private struct MakeAlbumRequiredInputContent: View {
                         if viewModel.album.lyricsOption == .include {
                             VStack(alignment: .leading, spacing: 8) {
                                 albumSectionHeader(
-                                    title: "보컬 성별 선택",
-                                    subtitle: "필수 선택",
+                                    title: String(localized: "보컬 성별 선택"),
+                                    subtitle: String(localized: "필수 선택"),
                                     showsIndicator: true
                                 )
                                 
@@ -517,7 +517,7 @@ private struct MakeAlbumRequiredInputContent: View {
         // 하단 버튼: SafeArea 위에 고정
         .safeAreaInset(edge: .bottom, spacing: 0) {
             MakeAlbumBottomButton(
-                title: "다음으로",
+                title: String(localized: "다음으로"),
                 isEnabled: viewModel.isRequiredInputValid,
                 action: onNextTap,
                 bottomSpacing: keyboardHeight > 0 ? 20 : 0
@@ -761,7 +761,7 @@ private struct MakeAlbumOptionalInputContent: View {
             }
             
             MakeAlbumBottomButton(
-                title: "앨범 생성하기",
+                title: String(localized: "앨범 생성하기"),
                 isEnabled: true,
                 action: onCreateTap,
                 bottomSpacing: keyboardHeight > 0 ? 44 : 0,

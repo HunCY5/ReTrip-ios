@@ -225,13 +225,18 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
         try? await client.auth.signOut(scope: .local)
     }
 
-    // 푸시 수신 기기 등록 (같은 기기는 FCM 토큰만 갱신)
+    // 푸시 수신 기기 등록 (같은 기기는 FCM 토큰과 앱 언어만 갱신)
     private func registerDevice(memberId: UUID, deviceId: String, fcmToken: String) async {
         guard !deviceId.isEmpty, !fcmToken.isEmpty else { return }
         do {
             try await client.from(Table.memberDevice)
                 .upsert(
-                    MemberDeviceUpsert(memberId: memberId, deviceId: deviceId, fcmToken: fcmToken),
+                    MemberDeviceUpsert(
+                        memberId: memberId,
+                        deviceId: deviceId,
+                        fcmToken: fcmToken,
+                        language: AppLanguage.current.rawValue
+                    ),
                     onConflict: Self.deviceConflictColumns,
                     returning: .minimal
                 )
@@ -301,10 +306,13 @@ private struct MemberDeviceUpsert: Encodable {
     let memberId: UUID
     let deviceId: String
     let fcmToken: String
+    // 푸시 문구에 사용할 앱 언어
+    let language: String
 
     enum CodingKeys: String, CodingKey {
         case memberId = "member_id"
         case deviceId = "device_id"
         case fcmToken = "fcm_token"
+        case language
     }
 }

@@ -25,10 +25,10 @@ struct ExitPopupView: View {
     let onConfirm: () -> Void
 
     // 화면별로 바꿔 쓸 수 있는 확인 버튼 문구
-    var confirmTitle: String = "확인"
+    var confirmTitle: String = String(localized: "확인")
 
     // nil: 취소 버튼 미표시 -> 단일 버튼 구조
-    var cancelTitle: String? = "취소"
+    var cancelTitle: String? = String(localized: "취소")
 
     // non-nil: 다시 보지 않기 체크박스 행 표시 -> 두 버튼 + 체크박스 구조
     var doNotShowAgain: Binding<Bool>? = nil

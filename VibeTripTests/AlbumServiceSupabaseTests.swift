@@ -177,6 +177,8 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         XCTAssertEqual(musicBody["albumId"] as? Int, Constants.albumId)
         XCTAssertEqual(musicBody["genre"] as? String, "K_POP")
         XCTAssertEqual(musicBody["vocalGender"] as? String, "F")
+        // 앨범 제목과 가사를 만들 앱 언어 (테스트는 한국어 환경)
+        XCTAssertEqual(musicBody["language"] as? String, "ko")
     }
 
     // 가사 없는 재즈 -> 연주곡 장르와 보컬 없음으로 음악 생성 요청

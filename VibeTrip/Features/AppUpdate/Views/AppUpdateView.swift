@@ -11,9 +11,9 @@ import SwiftUI
 struct AppUpdateView: View {
 
     private enum Copy {
-        static let title = "업데이트가 필요해요"
-        static let message = "계속 이용하려면 최신 버전으로\n업데이트해 주세요."
-        static let update = "업데이트하기"
+        static let title = String(localized: "업데이트가 필요해요")
+        static let message = String(localized: "계속 이용하려면 최신 버전으로\n업데이트해 주세요.")
+        static let update = String(localized: "업데이트하기")
     }
 
     @Environment(\.openURL) private var openURL

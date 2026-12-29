@@ -55,10 +55,10 @@ final class AlarmServiceTests: XCTestCase {
     func test_fetchAlarms_mapsRowsToResponses() async throws {
         let json = """
         [
-          {"id":16,"title":"앨범 생성 완료!","description":"완성 문구","alarm_type":"COMPLETED",
-           "album_id":\(Constants.albumId),"created_at":"\(Constants.createdAt)"},
-          {"id":\(Constants.alarmId),"title":"앨범 생성에 실패했습니다","description":"앨범 만들기를 다시 시도해 주세요.",
-           "alarm_type":"FAILED","album_id":null,"created_at":"2026-12-11T12:00:00+09:00"}
+          {"id":16,"alarm_type":"COMPLETED","album_id":\(Constants.albumId),"is_regeneration":false,
+           "created_at":"\(Constants.createdAt)","album":{"title":"제주의 여름"}},
+          {"id":\(Constants.alarmId),"alarm_type":"FAILED","album_id":null,"is_regeneration":true,
+           "created_at":"2026-12-11T12:00:00+09:00","album":null}
         ]
         """
         SupabaseStubURLProtocol.handler = { SupabaseStub.response(json, for: $0) }
@@ -67,22 +67,24 @@ final class AlarmServiceTests: XCTestCase {
 
         XCTAssertEqual(result.map(\.alarmId), [16, Constants.alarmId])
         let completed = result[0]
-        XCTAssertEqual(completed.title, "앨범 생성 완료!")
-        XCTAssertEqual(completed.description, "완성 문구")
         XCTAssertEqual(completed.alarmType, "COMPLETED")
+        XCTAssertEqual(completed.albumTitle, "제주의 여름")
+        XCTAssertFalse(completed.isRegeneration)
         XCTAssertEqual(completed.albumId, Constants.albumId)
         XCTAssertEqual(completed.createdAt, Constants.createdAtWithoutFraction)
 
         let failed = result[1]
         XCTAssertEqual(failed.alarmType, "FAILED")
         XCTAssertNil(failed.albumId)
+        XCTAssertNil(failed.albumTitle)
+        XCTAssertTrue(failed.isRegeneration)
         XCTAssertEqual(failed.createdAt, "2026-12-11T12:00:00+09:00")
     }
 
     // 변환한 작성 시각은 알림 화면의 날짜 해석으로 정확히 읽혀야 함
     func test_fetchAlarms_createdAt_isParsedByNotificationItem() async throws {
         let json = """
-        [{"id":1,"title":"t","description":"d","alarm_type":"CREATING","album_id":1,"created_at":"\(Constants.createdAt)"}]
+        [{"id":1,"alarm_type":"CREATING","album_id":1,"is_regeneration":false,"created_at":"\(Constants.createdAt)","album":null}]
         """
         SupabaseStubURLProtocol.handler = { SupabaseStub.response(json, for: $0) }
 
@@ -104,7 +106,7 @@ final class AlarmServiceTests: XCTestCase {
         XCTAssertEqual(request.url?.path, Constants.alarmPath)
         XCTAssertEqual(
             SupabaseStub.queryValue("select", in: request),
-            "id,title,description,alarm_type,album_id,created_at"
+            "id,alarm_type,album_id,is_regeneration,created_at,album(title)"
         )
         XCTAssertEqual(SupabaseStub.queryValue("order", in: request)?.hasPrefix("id.desc"), true)
     }
@@ -157,15 +159,14 @@ final class AlarmServiceTests: XCTestCase {
 
     // MARK: - toNotificationItem
 
-    // 실패 알림 -> 실패한 앨범 식별자 포함, 서버 문구 그대로 표시 (재생성 실패 안내 유지)
-    func test_toNotificationItem_failed_keepsAlbumIdAndServerDescription() throws {
+    // 재생성 실패 알림 -> 실패한 앨범 식별자 포함, 이전 음악 유지 안내 표시
+    func test_toNotificationItem_regenerationFailed_keepsAlbumIdAndShowsGuide() throws {
         let response = AlarmResponse(
             alarmId: Constants.alarmId,
-            title: "음악 재생성에 실패했습니다",
-            description: Constants.regenerationFailedDescription,
             alarmType: "FAILED",
             createdAt: Constants.createdAtWithoutFraction,
-            albumId: Constants.albumId
+            albumId: Constants.albumId,
+            isRegeneration: true
         )
 
         let item = try XCTUnwrap(response.toNotificationItem())
@@ -181,8 +182,6 @@ final class AlarmServiceTests: XCTestCase {
     func test_toNotificationItem_failedWithoutAlbum_hasNilAlbumId() throws {
         let response = AlarmResponse(
             alarmId: Constants.alarmId,
-            title: "앨범 생성에 실패했습니다",
-            description: "앨범 만들기를 다시 시도해 주세요.",
             alarmType: "FAILED",
             createdAt: Constants.createdAtWithoutFraction,
             albumId: nil

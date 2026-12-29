@@ -38,12 +38,12 @@ final class InquiryViewModel: ObservableObject {
     }
 
     private enum Message {
-        static let categoryRequired = "문의 유형을 선택해 주세요."
-        static let emailRequired = "답장받을 이메일을 입력해 주세요."
-        static let emailInvalid = "이메일 형식을 확인해 주세요."
-        static let contentRequired = "문의 내용을 작성해 주세요."
-        static let sendFailed = "문의를 보내지 못했어요."
-        static let tooManyRequests = "오늘은 더 이상 문의를 보낼 수 없어요."
+        static let categoryRequired = String(localized: "문의 유형을 선택해 주세요.")
+        static let emailRequired = String(localized: "답장받을 이메일을 입력해 주세요.")
+        static let emailInvalid = String(localized: "이메일 형식을 확인해 주세요.")
+        static let contentRequired = String(localized: "문의 내용을 작성해 주세요.")
+        static let sendFailed = String(localized: "문의를 보내지 못했어요.")
+        static let tooManyRequests = String(localized: "오늘은 더 이상 문의를 보낼 수 없어요.")
     }
 
     // MARK: - Init

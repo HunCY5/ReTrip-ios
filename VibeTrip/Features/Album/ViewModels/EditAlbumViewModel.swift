@@ -81,6 +81,12 @@ final class EditAlbumViewModel: ObservableObject {
         || commentary != originalCommentary
     }
 
+    // 앨범 제목 최대 글자 수
+    // - 다른 언어로 만든 긴 제목이 화면을 여는 것만으로 잘리지 않도록 저장된 제목 길이까지 허용
+    var maxTitleLength: Int {
+        max(AppLanguage.current.albumTitleMaxLength, originalTitle.count)
+    }
+
     var isValid: Bool {
         let hasPhoto = selectedImage != nil || coverImageUrl != nil
         let hasTitle = !albumTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -166,7 +172,7 @@ final class EditAlbumViewModel: ObservableObject {
     func submitEdit() async {
         guard !isLoading else { return }
         guard isValid else {
-            toastMessage = "필수 입력 항목을 모두 입력해 주세요."
+            toastMessage = String(localized: "필수 입력 항목을 모두 입력해 주세요.")
             return
         }
         isLoading = true
@@ -201,7 +207,7 @@ final class EditAlbumViewModel: ObservableObject {
             ])
             isMetadataOnlySavedAlertPresented = true
         } catch {
-            toastMessage = "수정에 실패했어요. 다시 시도해 주세요."
+            toastMessage = String(localized: "수정에 실패했어요. 다시 시도해 주세요.")
         }
     }
 
