@@ -107,3 +107,49 @@ Deno.test("빠진 항목이 있거나 응답 텍스트가 없으면 throw", () =
   assertThrows(() => parseImageAnalysis({ candidates: [] }, "ko"));
   assertThrows(() => parseImageAnalysis(geminiResponse("not json"), "ko"));
 });
+
+Deno.test("프롬프트: 언어별 제목과 가사 언어 요청", () => {
+  const input = {
+    region: "Jeju",
+    genre: "BALLAD",
+    vocalGender: "F",
+    comment: "",
+  } as const;
+
+  const korean = renderImageAnalysisPrompt({ ...input, language: "ko" });
+  assertStringIncludes(korean, "a poetic Korean title (under 15 chars)");
+  assertStringIncludes(
+    korean,
+    "- Language: Pop(EN), J-Pop(JP), Latin(ES/EN), Classical/Ballad(KR), Others(KR/EN mix).",
+  );
+
+  const english = renderImageAnalysisPrompt({ ...input, language: "en" });
+  assertStringIncludes(english, "a poetic English title (under 30 chars)");
+  assertStringIncludes(
+    english,
+    "- Language: K-Pop(KR/EN mix), J-Pop(JP), Latin(ES/EN), Others(EN).",
+  );
+});
+
+Deno.test("영어 제목은 최대 길이(30자)를 넘으면 단어 단위로 자름", () => {
+  const parseTitle = (title: string) =>
+    parseImageAnalysis(
+      geminiResponse(
+        JSON.stringify({ title, musicStyle: MUSIC_STYLE, lyrics: LYRICS }),
+      ),
+      "en",
+    ).title;
+
+  assertEquals(
+    parseTitle("Summer Nights in Dotonbori"),
+    "Summer Nights in Dotonbori",
+  );
+  assertEquals(
+    parseTitle("Golden Sunset Over the Emerald Sea"),
+    "Golden Sunset Over the Emerald",
+  );
+  assertEquals(
+    parseTitle("Whispering Waves of the Emerald Coast"),
+    "Whispering Waves of the",
+  );
+});

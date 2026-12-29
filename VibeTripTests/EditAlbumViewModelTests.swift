@@ -207,6 +207,23 @@ final class EditAlbumViewModelTests: XCTestCase {
         XCTAssertEqual(sut.destination, "제주도")
     }
 
+    // 앨범 제목 글자 수: 기본은 언어별 최대 길이, 더 긴 제목이 저장돼 있으면 그 길이까지 허용
+    func test_maxTitleLength_allowsLongerSavedTitle() async {
+        let longTitle = "Summer Nights in Dotonbori"
+        let detail = AlbumDetail(
+            title: longTitle, coverImageUrl: nil,
+            region: "일본 오사카",
+            travelStartDate: "2026-01-01", travelEndDate: "2026-01-05",
+            musicUrl: nil
+        )
+        let sut = makeSUT(stub: StubAlbumService(fetchResult: .success(detail)))
+        XCTAssertEqual(sut.maxTitleLength, AppLanguage.korean.albumTitleMaxLength)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.maxTitleLength, longTitle.count)
+    }
+
     // withLyrics: true -> lyricsOption = .include
     func test_load_setsLyricsOptionInclude_whenWithLyricsTrue() async {
         let detail = AlbumDetail(

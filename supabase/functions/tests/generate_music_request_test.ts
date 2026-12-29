@@ -82,3 +82,18 @@ Deno.test("모르는 장르·보컬 값이거나 본문이 없음 -> null", () =
   );
   assertEquals(parseGenerateMusicRequest(null), null);
 });
+
+Deno.test("앱 언어: 영어만 영어, 없거나 알 수 없는 값은 한국어", () => {
+  const languageOf = (language: unknown) =>
+    parseGenerateMusicRequest({
+      albumId: ALBUM_ID,
+      genre: "POP",
+      vocalGender: "M",
+      language,
+    })?.language;
+
+  assertEquals(languageOf("en"), "en");
+  for (const language of ["ko", "ja", undefined, 1]) {
+    assertEquals(languageOf(language), "ko");
+  }
+});
