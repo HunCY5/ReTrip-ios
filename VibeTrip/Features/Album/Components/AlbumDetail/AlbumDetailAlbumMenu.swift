@@ -42,6 +42,7 @@ struct AlbumDetailAlbumMenuPopup: View {
     }
     
     let isMusicUrlReady: Bool
+    let canReportMusic: Bool
     let onDownloadMusic: () -> Void
     let onEditAlbum: () -> Void
     let onDeleteAlbum: () -> Void
@@ -75,9 +76,18 @@ struct AlbumDetailAlbumMenuPopup: View {
         .appShadow(.detailMenu)
     }
     
+    // 음악이 준비되지 않은 앨범에서는 다운로드와 신고 비활성
+    private func isDisabled(_ item: MenuItem) -> Bool {
+        switch item {
+        case .downloadMusic:           return !isMusicUrlReady
+        case .report:                  return !canReportMusic
+        case .editAlbum, .deleteAlbum: return false
+        }
+    }
+    
     @ViewBuilder
     private func menuItem(_ item: MenuItem) -> some View {
-        let isDisabled = item == .downloadMusic && !isMusicUrlReady
+        let isDisabled = isDisabled(item)
         Button {
             switch item {
             case .downloadMusic: onDownloadMusic()

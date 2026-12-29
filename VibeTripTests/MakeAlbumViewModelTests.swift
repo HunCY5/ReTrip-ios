@@ -49,6 +49,7 @@ private final class StubAlbumService: AlbumServiceProtocol {
         if let deleteError { throw deleteError }
     }
     func deleteAlbumLog(albumId: String, albumLogId: Int) async throws { fatalError("미사용") }
+    func reportMusic(albumId: Int, reason: ReportReason) async throws { fatalError("미사용") }
     func saveLog(request: AlbumLogRequest) async throws { fatalError("미사용") }
     func updateLog(request: AlbumLogUpdateRequest) async throws { fatalError("미사용") }
     func fetchAlbum(albumId: Int) async throws -> AlbumDetail { fatalError("미사용") }
@@ -208,7 +209,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
                 expectation.fulfill()
             },
             onNetworkError: { _ in XCTFail("onNetworkError가 호출되면 안 됩니다") },
-            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") }
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
 
         await fulfillment(of: [expectation], timeout: 2.0)
@@ -227,13 +229,65 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in expectation.fulfill() },
             onNetworkError: { _ in },
-            onFatalError: {}
+            onFatalError: {},
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
         await fulfillment(of: [expectation], timeout: 2.0)
 
         let photoData = try XCTUnwrap(stub.lastRequest?.photoData)
         // JPEG 파일 시작 바이트 (SOI 마커)
         XCTAssertEqual(Array(photoData.prefix(2)), [0xFF, 0xD8])
+    }
+
+    // MARK: - 음악 생성 횟수
+
+    private func makeQuotaSUT(quota: MusicQuota?, stub: StubAlbumService, analytics: MockAnalyticsService = MockAnalyticsService()) {
+        sut = MakeAlbumViewModel(
+            albumService: stub,
+            quotaService: StubMusicQuotaService(quota: quota),
+            analytics: analytics
+        )
+    }
+
+    // 모두 사용했을 때만 안내 팝업, 무제한이거나 조회에 실패하면 막지 않음
+    func test_loadMusicQuota_presentsAlertOnlyWhenExhausted() async {
+        let cases: [(quota: MusicQuota?, isAlertPresented: Bool)] = [
+            (MusicQuota(dailyLimit: 5, usedCount: 2), false),
+            (MusicQuota(dailyLimit: 5, usedCount: 5), true),
+            (MusicQuota(dailyLimit: nil, usedCount: 9), false),
+            (nil, false)
+        ]
+        for testCase in cases {
+            makeQuotaSUT(quota: testCase.quota, stub: StubAlbumService(results: [.success(AlbumCreateResponse(albumId: 1))]))
+
+            await sut.loadMusicQuota()
+
+            XCTAssertEqual(sut.musicQuota, testCase.quota)
+            XCTAssertEqual(sut.isLimitAlertPresented, testCase.isAlertPresented)
+        }
+    }
+
+    // 생성 요청이 횟수 초과로 거절 -> 횟수 안내만 호출, 실패 이벤트 전송 안 함
+    func test_submitAlbum_dailyLimitExceeded_callsOnLimitExceeded() async {
+        let analytics = MockAnalyticsService()
+        makeQuotaSUT(
+            quota: MusicQuota(dailyLimit: 5, usedCount: 4),
+            stub: StubAlbumService(results: [.failure(AlbumError.dailyLimitExceeded)]),
+            analytics: analytics
+        )
+        setupValidInput()
+
+        let expectation = expectation(description: "onLimitExceeded 호출")
+        sut.submitAlbum(
+            onStarted: {},
+            onSuccess: { _ in XCTFail("onSuccess가 호출되면 안 됩니다") },
+            onNetworkError: { _ in XCTFail("onNetworkError가 호출되면 안 됩니다") },
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") },
+            onLimitExceeded: { expectation.fulfill() }
+        )
+
+        await fulfillment(of: [expectation], timeout: 2.0)
+        XCTAssertFalse(analytics.loggedEvents.contains { $0.event == .albumCreateFail })
     }
 
     // MARK: - submitAlbum: 네트워크 오류 (첫 시도)
@@ -250,7 +304,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in XCTFail("onSuccess가 호출되면 안 됩니다") },
             onNetworkError: { _ in expectation.fulfill() },
-            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") }
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
 
         await fulfillment(of: [expectation], timeout: 2.0)
@@ -282,7 +337,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
                 networkErrorExpectation.fulfill()
                 retryAction()  // 바로 재시도 실행
             },
-            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") }
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
 
         await fulfillment(of: [networkErrorExpectation, successExpectation], timeout: 2.0)
@@ -311,7 +367,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
                 networkErrorExpectation.fulfill()
                 retryAction()
             },
-            onFatalError: { fatalErrorExpectation.fulfill() }
+            onFatalError: { fatalErrorExpectation.fulfill() },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
 
         await fulfillment(of: [networkErrorExpectation, fatalErrorExpectation], timeout: 2.0)
@@ -332,7 +389,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in XCTFail("onSuccess가 호출되면 안 됩니다") },
             onNetworkError: { _ in XCTFail("onNetworkError가 호출되면 안 됩니다") },
-            onFatalError: { expectation.fulfill() }
+            onFatalError: { expectation.fulfill() },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
 
         await fulfillment(of: [expectation], timeout: 2.0)
@@ -353,7 +411,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in },
             onNetworkError: { _ in },
-            onFatalError: { expectation.fulfill() }
+            onFatalError: { expectation.fulfill() },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
         await fulfillment(of: [expectation], timeout: 2.0)
 
@@ -363,6 +422,35 @@ final class MakeAlbumViewModelTests: XCTestCase {
             analytics.loggedEvents.first?.parameters?[.step] as? String,
             AnalyticsStep.albumRequest.rawValue
         )
+    }
+
+    // 요청 실패 원인별로 error_type 값이 구분되는지 검증 (네트워크 오류는 재시도까지 실패한 경우)
+    func test_submitAlbum_failure_logsErrorTypeByCause() async {
+        let cases: [(error: Error, expected: String)] = [
+            (AlbumError.networkError, "network_error"),
+            (AlbumError.serverError, "server_error"),
+            (AlbumError.unauthorized, "unauthorized"),
+            (AlbumError.unknown, "unknown")
+        ]
+
+        for testCase in cases {
+            let analytics = MockAnalyticsService()
+            makeSUT(stub: StubAlbumService(results: [.failure(testCase.error)]), analytics: analytics)
+            setupValidInput()
+
+            let expectation = expectation(description: "onFatalError 호출: \(testCase.expected)")
+            sut.submitAlbum(
+                onStarted: {},
+                onSuccess: { _ in },
+                onNetworkError: { retry in retry() },
+                onFatalError: { expectation.fulfill() },
+                onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
+            )
+            await fulfillment(of: [expectation], timeout: 2.0)
+
+            XCTAssertEqual(analytics.loggedEvents.map(\.event), [.albumCreateFail])
+            XCTAssertEqual(analytics.loggedEvents.first?.parameters?[.errorType] as? String, testCase.expected)
+        }
     }
 
     // MARK: - 다시 만들기: 실패한 앨범 정보 채우기
@@ -450,7 +538,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in },
             onNetworkError: { _ in XCTFail("onNetworkError가 호출되면 안 됩니다") },
-            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") }
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
         await fulfillment(of: [deleted], timeout: 2.0)
 
@@ -472,7 +561,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in succeeded.fulfill() },
             onNetworkError: { _ in XCTFail("onNetworkError가 호출되면 안 됩니다") },
-            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") }
+            onFatalError: { XCTFail("onFatalError가 호출되면 안 됩니다") },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
 
         await fulfillment(of: [succeeded, deleted], timeout: 2.0)
@@ -489,7 +579,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in XCTFail("onSuccess가 호출되면 안 됩니다") },
             onNetworkError: { _ in },
-            onFatalError: { failed.fulfill() }
+            onFatalError: { failed.fulfill() },
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
         await fulfillment(of: [failed], timeout: 2.0)
 
@@ -508,7 +599,8 @@ final class MakeAlbumViewModelTests: XCTestCase {
             onStarted: {},
             onSuccess: { _ in succeeded.fulfill() },
             onNetworkError: { _ in },
-            onFatalError: {}
+            onFatalError: {},
+            onLimitExceeded: { XCTFail("onLimitExceeded가 호출되면 안 됩니다") }
         )
         await fulfillment(of: [succeeded], timeout: 2.0)
         await Task.yield()

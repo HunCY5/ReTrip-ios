@@ -59,6 +59,26 @@ private final class StubAlbumDetailService: AlbumServiceProtocol {
     func updateAlbum(albumId: String, request: AlbumUpdateRequest) async throws { fatalError("미사용") }
     func saveLog(request: AlbumLogRequest) async throws { fatalError("미사용") }
     func updateLog(request: AlbumLogUpdateRequest) async throws { fatalError("미사용") }
+
+    var reportResult: Result<Void, Error> = .success(())
+    // true: resumeReport 호출 전까지 응답 보류
+    var holdsReport = false
+    private(set) var capturedReports: [(albumId: Int, reason: ReportReason)] = []
+    private var reportContinuation: CheckedContinuation<Void, Never>?
+
+    func reportMusic(albumId: Int, reason: ReportReason) async throws {
+        capturedReports.append((albumId, reason))
+        if holdsReport {
+            await withCheckedContinuation { reportContinuation = $0 }
+        }
+        try reportResult.get()
+    }
+
+    func resumeReport() {
+        reportContinuation?.resume()
+        reportContinuation = nil
+    }
+
     var fetchAlbumResult: AlbumDetail = AlbumDetail(
         title: nil, coverImageUrl: nil, region: "",
         travelStartDate: "", travelEndDate: "", musicUrl: nil
@@ -319,6 +339,87 @@ final class AlbumDetailViewModelTests: XCTestCase {
         sut.consumeDeleteAlbumToast()
 
         XCTAssertNil(sut.deleteAlbumToastMessage)
+    }
+
+    // MARK: - reportMusic
+
+    // 음악이 준비된 앨범 상세
+    private func makeReportableSUT() async {
+        makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
+        stub.fetchAlbumResult = AlbumDetail(
+            title: nil, coverImageUrl: nil, region: "",
+            travelStartDate: "", travelEndDate: "", musicUrl: URL(string: "https://example.com/music.mp3")
+        )
+        await sut.loadMusicUrl()
+    }
+
+    // 저장 성공 -> 앨범 id와 사유 전달, 완료 안내
+    func test_reportMusic_success_setsSucceeded() async {
+        await makeReportableSUT()
+
+        await sut.reportMusic(reason: .copyrightViolation)
+
+        XCTAssertEqual(stub.capturedReports.map(\.albumId), [77])
+        XCTAssertEqual(stub.capturedReports.map(\.reason), [.copyrightViolation])
+        XCTAssertEqual(sut.reportResult, .succeeded)
+        XCTAssertFalse(sut.isReporting)
+    }
+
+    // 저장 실패 -> 완료 안내 없이 실패 안내, 다시 신고하면 성공
+    func test_reportMusic_failure_setsFailedAndAllowsRetry() async {
+        await makeReportableSUT()
+        stub.reportResult = .failure(TestError.stubbed)
+
+        await sut.reportMusic(reason: .etc)
+
+        XCTAssertEqual(sut.reportResult, .failed)
+        XCTAssertTrue(sut.canReportMusic)
+
+        stub.reportResult = .success(())
+        await sut.reportMusic(reason: .etc)
+
+        XCTAssertEqual(sut.reportResult, .succeeded)
+    }
+
+    // 저장 중 다시 신고 -> 요청은 1회, 저장이 끝날 때까지 신고 불가
+    func test_reportMusic_whileReporting_requestsOnce() async {
+        await makeReportableSUT()
+        stub.holdsReport = true
+
+        let firstReport = Task { await sut.reportMusic(reason: .etc) }
+        while stub.capturedReports.isEmpty { await Task.yield() }
+        XCTAssertFalse(sut.canReportMusic)
+        XCTAssertNil(sut.reportResult)
+        await sut.reportMusic(reason: .inappropriateLyrics)
+
+        stub.resumeReport()
+        await firstReport.value
+
+        XCTAssertEqual(stub.capturedReports.map(\.reason), [.etc])
+        XCTAssertEqual(sut.reportResult, .succeeded)
+        XCTAssertTrue(sut.canReportMusic)
+    }
+
+    // 신고할 음악 없음 -> 요청하지 않음
+    func test_reportMusic_withoutMusic_doesNotRequest() async {
+        makeSUT(results: [.success(AlbumLogListPayload(content: [], hasNext: false))])
+        await sut.loadMusicUrl()
+
+        await sut.reportMusic(reason: .etc)
+
+        XCTAssertFalse(sut.canReportMusic)
+        XCTAssertTrue(stub.capturedReports.isEmpty)
+        XCTAssertNil(sut.reportResult)
+    }
+
+    // 안내 표시 후 초기화
+    func test_consumeReportResult_clearsResult() async {
+        await makeReportableSUT()
+        await sut.reportMusic(reason: .etc)
+
+        sut.consumeReportResult()
+
+        XCTAssertNil(sut.reportResult)
     }
 
     // MARK: - requestDeleteLog

@@ -7,13 +7,14 @@
 
 import SwiftUI
 
-// 2분할 세그먼트 버튼
+// 균등 분할 세그먼트 버튼
 struct MakeAlbumSegmentedControl<Option: Identifiable & Hashable>: View {
 
     let options: [Option]
     let title: (Option) -> String
     let selection: Option?
     let onSelect: (Option) -> Void
+    var fontSize: CGFloat = 14
 
     var body: some View {
         HStack(spacing: 8) {
@@ -24,7 +25,7 @@ struct MakeAlbumSegmentedControl<Option: Identifiable & Hashable>: View {
                     onSelect(option)
                 }) {
                     Text(title(option))
-                        .font(Font.setPretendard(weight: .medium, size: 14))
+                        .font(Font.setPretendard(weight: .medium, size: fontSize))
                         .foregroundStyle(Color.text)
                         .frame(maxWidth: .infinity)
                         .frame(height: 48)

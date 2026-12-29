@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import MessageUI
 import Combine
 import UIKit
 import UserNotifications
@@ -17,12 +16,18 @@ import FirebaseMessaging
     // MARK: - Published
     
     @Published private(set) var userProfile: UserProfile?
+    // 로그인한 소셜 계정 (알 수 없으면 nil -> 아이콘 미표시)
+    @Published private(set) var signedInProvider: LoginProvider?
     @Published private(set) var albumCount: Int = 0
     @Published private(set) var logCount: Int = 0
+    // 오늘 음악 생성 횟수 (한 번도 조회하지 못했으면 nil -> 배지 미표시)
+    @Published private(set) var musicQuota: MusicQuota?
     @Published private(set) var isNotificationEnabled: Bool
+    @Published private(set) var isAnalyticsCollectionEnabled: Bool
     @Published var isWithdrawalAlertPresented: Bool = false
-    @Published var isMailPresented: Bool = false
+    @Published var isInquiryPresented: Bool = false
     @Published private(set) var toastMessage: String?
+    @Published private(set) var toastIconName: String = ToastIcon.notice
     @Published private(set) var isLoading: Bool = false
     
     // MARK: - Properties
@@ -32,14 +37,24 @@ import FirebaseMessaging
     // MARK: - Private
 
     private let userService: UserServiceProtocol
+    private let quotaService: MusicQuotaServiceProtocol
     private let sessionAuthService: SessionAuthServiceProtocol
     // 탈퇴 시 Apple 재인증·카카오 연결 끊기
     private let appleAuthService: AppleAuthServiceProtocol
     private let kakaoAuthService: KakaoAuthServiceProtocol
+    // 로그아웃·탈퇴 시 이전 회원의 앨범 생성 요청 기록 정리
+    private let pendingCreateStore: PendingAlbumCreateStoreProtocol
+    private let analytics: AnalyticsServiceProtocol
+    private let analyticsCollectionSetting: AnalyticsCollectionSetting
     private var pendingNotificationEnable = false
     
     private enum Constants {
         static let notificationKey = "isNotificationEnabled"
+    }
+
+    private enum ToastIcon {
+        static let notice = "exclamationmark.circle"
+        static let success = "checkmark.circle"
     }
     
     // MARK: - Init
@@ -47,22 +62,32 @@ import FirebaseMessaging
     // nonisolated: SwiftUI @StateObject가 nonisolated context에서 생성 가능하도록
     nonisolated init(
         userService: UserServiceProtocol = UserService(),
+        quotaService: MusicQuotaServiceProtocol = MusicQuotaService(),
         sessionAuthService: SessionAuthServiceProtocol = SupabaseAuthService(),
         appleAuthService: AppleAuthServiceProtocol = AppleAuthService(),
-        kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService()
+        kakaoAuthService: KakaoAuthServiceProtocol = KakaoAuthService(),
+        pendingCreateStore: PendingAlbumCreateStoreProtocol = PendingAlbumCreateStore(),
+        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService(),
+        analyticsCollectionSetting: AnalyticsCollectionSetting = AnalyticsCollectionSetting()
     ) {
         self.userService = userService
+        self.quotaService = quotaService
         self.sessionAuthService = sessionAuthService
         self.appleAuthService = appleAuthService
         self.kakaoAuthService = kakaoAuthService
+        self.pendingCreateStore = pendingCreateStore
+        self.analytics = analytics
+        self.analyticsCollectionSetting = analyticsCollectionSetting
         // @Published backing store 직접 초기화: nonisolated context에서 @MainActor 프로퍼티 세팅 우회
         let enabled = UserDefaults.standard.object(forKey: "isNotificationEnabled") as? Bool ?? true
         self._isNotificationEnabled = Published(initialValue: enabled)
+        self._isAnalyticsCollectionEnabled = Published(initialValue: analyticsCollectionSetting.isEnabled)
     }
     
     // MARK: - Methods
     
     func loadProfile() async {
+        signedInProvider = sessionAuthService.signedInProvider
         isLoading = true
         defer { isLoading = false }
         do {
@@ -74,6 +99,13 @@ import FirebaseMessaging
         } catch {
             showToast("프로필을 불러오지 못했어요.")
         }
+    }
+
+    // 오늘 음악 생성 횟수 조회
+    // - 실패하면 오류 안내 없이 이전 횟수 유지 (잠깐의 네트워크 오류로 보이던 배지가 사라지지 않도록)
+    func loadMusicQuota() async {
+        guard let quota = try? await quotaService.fetchQuota() else { return }
+        musicQuota = quota
     }
 
     // 실제 시스템 권한 상태와 토글 동기화
@@ -108,6 +140,13 @@ import FirebaseMessaging
         }
     }
     
+    // 사용 통계 수집 켜기/끄기: 바로 적용하고 앱을 다시 켜도 유지
+    func setAnalyticsCollectionEnabled(_ isEnabled: Bool) {
+        isAnalyticsCollectionEnabled = isEnabled
+        analyticsCollectionSetting.save(isEnabled)
+        analytics.setCollectionEnabled(isEnabled)
+    }
+
     func logout(appState: AppState) {
         Task {
             isLoading = true
@@ -115,6 +154,7 @@ import FirebaseMessaging
             // Supabase 세션 종료(기기 푸시 등록 해제 포함)
             let deviceId = UIDevice.current.identifierForVendor?.uuidString ?? ""
             await sessionAuthService.signOut(deviceId: deviceId)
+            pendingCreateStore.removeAll()
             // 로그인 화면으로 복귀
             appState.showToast(message: "로그아웃이 완료되었습니다", systemImageName: "checkmark.circle")
             appState.isLoggedIn = false
@@ -157,20 +197,29 @@ import FirebaseMessaging
             await kakaoAuthService.unlink()
         }
         await sessionAuthService.clearLocalSession()
+        pendingCreateStore.removeAll()
+        // 탈퇴 전 기록과 이어지지 않도록 분석 식별자 초기화 후 수집 설정 다시 적용
+        analytics.resetData()
+        analytics.setCollectionEnabled(analyticsCollectionSetting.isEnabled)
         appState.showToast(message: "탈퇴가 완료되었어요", systemImageName: "checkmark.circle")
         appState.isLoggedIn = false
     }
     
-    func showMailSheet() {
-        // 메일 앱 설정 여부 확인 후 문의하기 시트 표시
-        guard MFMailComposeViewController.canSendMail() else {
-            showToast("메일 앱이 설정되어 있지 않아요.")
-            return
-        }
-        isMailPresented = true
+    func showInquiry() {
+        isInquiryPresented = true
+    }
+    
+    // 문의 전송 성공 시 접수 안내
+    func handleInquirySent() {
+        showToast("문의가 접수되었어요.", iconName: ToastIcon.success)
     }
     
     func showToast(_ message: String) {
+        showToast(message, iconName: ToastIcon.notice)
+    }
+    
+    private func showToast(_ message: String, iconName: String) {
+        toastIconName = iconName
         toastMessage = message
     }
     

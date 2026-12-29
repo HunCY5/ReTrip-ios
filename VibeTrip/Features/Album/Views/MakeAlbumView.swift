@@ -52,6 +52,9 @@ struct MakeAlbumView: View {
     // 재시도 불가 오류: 확인 팝업 트리거
     private let onFatalError: () -> Void
     
+    // 하루 횟수 초과로 거절: 횟수 안내 팝업 트리거
+    private let onLimitExceeded: () -> Void
+    
     // retrySource: 음악 생성에 실패한 앨범으로 다시 만들 때 채울 정보
     init(
         retrySource: MakeAlbumRetrySource? = nil,
@@ -59,13 +62,15 @@ struct MakeAlbumView: View {
         onCreationStarted: @escaping () -> Void = {},
         onCreationSuccess: @escaping (Int) -> Void = { _ in },
         onNetworkError: @escaping (@escaping () -> Void) -> Void = { _ in },
-        onFatalError: @escaping () -> Void = {}
+        onFatalError: @escaping () -> Void = {},
+        onLimitExceeded: @escaping () -> Void = {}
     ) {
         self.onExit = onExit
         self.onCreationStarted = onCreationStarted
         self.onCreationSuccess = onCreationSuccess
         self.onNetworkError = onNetworkError
         self.onFatalError = onFatalError
+        self.onLimitExceeded = onLimitExceeded
         _viewModel = StateObject(wrappedValue: MakeAlbumViewModel(retrySource: retrySource))
     }
     
@@ -186,7 +191,8 @@ struct MakeAlbumView: View {
                             onStarted: onCreationStarted,
                             onSuccess: onCreationSuccess,
                             onNetworkError: onNetworkError,
-                            onFatalError: onFatalError
+                            onFatalError: onFatalError,
+                            onLimitExceeded: onLimitExceeded
                         )
                     },
                     confirmTitle: "시작하기",
@@ -195,6 +201,20 @@ struct MakeAlbumView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: isEntryPopupPresented)
+        // 오늘 횟수를 모두 사용한 경우: 안내 후 화면 닫기
+        .overlay {
+            if viewModel.isLimitAlertPresented, let quota = viewModel.musicQuota {
+                ExitPopupView(
+                    title: MusicQuota.exhaustedTitle,
+                    message: quota.exhaustedMessage,
+                    onCancel: {},
+                    onConfirm: onExit,
+                    cancelTitle: nil
+                )
+                .onAppear { dismissKeyboard() }
+            }
+        }
+        .task { await viewModel.loadMusicQuota() }
         // 다시 만들기: 이전 커버로 사진 칸 채우기
         .task { await viewModel.loadRetryCoverImage() }
         // 토스트 애니메이션
@@ -297,7 +317,8 @@ struct MakeAlbumView: View {
                 onStarted: onCreationStarted,
                 onSuccess: onCreationSuccess,
                 onNetworkError: onNetworkError,
-                onFatalError: onFatalError
+                onFatalError: onFatalError,
+                onLimitExceeded: onLimitExceeded
             )
         }
     }
@@ -743,7 +764,8 @@ private struct MakeAlbumOptionalInputContent: View {
                 title: "앨범 생성하기",
                 isEnabled: true,
                 action: onCreateTap,
-                bottomSpacing: keyboardHeight > 0 ? 44 : 0
+                bottomSpacing: keyboardHeight > 0 ? 44 : 0,
+                caption: viewModel.musicQuota?.remainingGuide
             )
         }
         // 앨범 생성 2단계(장르/코멘터리) 화면 진입 추적
@@ -829,18 +851,34 @@ private struct MakeAlbumBottomButton: View {
     // 키보드 유무에 따라 하단 여백 조정
     let bottomSpacing: CGFloat
     
+    // 버튼 위에 표시할 안내 문구 (nil이면 미표시)
+    var caption: String? = nil
+    
+    private enum Layout {
+        static let captionFontSize: CGFloat = 14
+        static let captionSpacing: CGFloat = 10
+    }
+    
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(Font.setPretendard(weight: .semiBold, size: 16))
-                .foregroundStyle(Color("GrayScale/50"))
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                /// 배경색 조정
-                .background(isEnabled ? Color("appPrimary/500") : Color("GrayScale/300"))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        VStack(spacing: Layout.captionSpacing) {
+            if let caption {
+                Text(caption)
+                    .font(Font.setPretendard(weight: .medium, size: Layout.captionFontSize))
+                    .foregroundStyle(Color("appPrimary/500"))
+            }
+            
+            Button(action: action) {
+                Text(title)
+                    .font(Font.setPretendard(weight: .semiBold, size: 16))
+                    .foregroundStyle(Color("GrayScale/50"))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    /// 배경색 조정
+                    .background(isEnabled ? Color("appPrimary/500") : Color("GrayScale/300"))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
         .padding(.horizontal, 20)
         .padding(.top, 32)
         .padding(.bottom, bottomSpacing)

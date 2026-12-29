@@ -23,14 +23,6 @@ final class MainPageViewModel: ObservableObject {
     @Published private(set) var lastCompletedAlbumId: Int? = nil  // 가장 최근 완료된 앨범 ID (FCM 및 폴링 공통)
     @Published private(set) var lastFailedAlbumId: Int? = nil     // 가장 최근 음악 생성에 실패한 앨범 ID
 
-    // 신고로 숨긴 앨범 ID 목록 (클라이언트 인메모리, API 연동 전 목 처리)
-    private var hiddenAlbumIds: Set<Int> = []
-
-    // 신고된 앨범을 제외한 표시용 앨범 목록
-    var visibleAlbums: [AlbumCard] {
-        albums.filter { !hiddenAlbumIds.contains($0.id) }
-    }
-    
     // 최초 응답 전에는 empty state 대신 로딩 placeholder를 노출
     var isInitialLoading: Bool {
         !didFinishInitialLoad
@@ -59,10 +51,8 @@ final class MainPageViewModel: ObservableObject {
     private var pollingTasks: [Int: Task<Void, Never>] = [:]
     // 음악 생성 완료된 앨범 ID 집합 (재조회 시 유지 -> 이미 준비된 앨범 스켈레톤 방지)
     private var readyAlbumIds: Set<Int> = []
-    // 이번 실행에서 생성 요청한 앨범 ID 집합 (album_create_complete 전송 대상 한정)
-    private var pendingCreateAlbumIds: Set<Int> = []
-    // album_create_fail을 전송한 앨범 ID 집합 (푸시·폴링 중복 전송 방지)
-    private var loggedCreateFailAlbumIds: Set<Int> = []
+    // 이 기기에서 생성 요청한 앨범 기록 (album_create_complete·album_create_fail 전송 대상 한정, 앱 재시작 후에도 유지)
+    private let pendingCreateStore: PendingAlbumCreateStoreProtocol
     // 실패 처리한 앨범 ID 집합 (푸시 수신·탭, 폴링이 겹쳐도 카드 제거·실패 신호는 1회)
     private var failedAlbumIds: Set<Int> = []
     // 폴링 간격 (기본 5초, 테스트 시 0으로 주입 가능)
@@ -83,12 +73,14 @@ final class MainPageViewModel: ObservableObject {
         notificationAuthorizationChecker: @escaping @Sendable () async -> UNAuthorizationStatus = {
             await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         },
-        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService()
+        analytics: AnalyticsServiceProtocol = FirebaseAnalyticsService(),
+        pendingCreateStore: PendingAlbumCreateStoreProtocol = PendingAlbumCreateStore()
     ) {
         self.albumService = albumService
         self.pollingInterval = pollingInterval
         self.notificationAuthorizationChecker = notificationAuthorizationChecker
         self.analytics = analytics
+        self.pendingCreateStore = pendingCreateStore
     }
 
     // MARK: - Load
@@ -137,7 +129,7 @@ final class MainPageViewModel: ObservableObject {
     // 앨범 수정 완료 후 해당 앨범을 미준비 상태로 전환 -> 폴링 재시작 대상
     func markAlbumNotReady(albumId: Int) {
         readyAlbumIds.remove(albumId)
-        pendingCreateAlbumIds.remove(albumId)
+        pendingCreateStore.remove(albumId)
     }
 
     // 음악 생성 완료 여부
@@ -147,7 +139,7 @@ final class MainPageViewModel: ObservableObject {
 
     // 생성 요청한 앨범 등록 -> 해당 앨범 준비 완료 시에만 album_create_complete 전송
     func markPendingCreate(albumId: Int) {
-        pendingCreateAlbumIds.insert(albumId)
+        pendingCreateStore.insert(albumId)
     }
 
     // 결과: albums 배열에 누적, 완료 후 musicUrl 미준비 앨범 폴링 시작
@@ -190,8 +182,8 @@ final class MainPageViewModel: ObservableObject {
         let status = await notificationAuthorizationChecker()
         let shouldPoll = status != .authorized
         let listedAlbumIds = albums.map(\.id)
-        // 이번 실행에서 생성 요청한 앨범은 실패로 목록에서 빠졌어도 결과(실패 팝업·이벤트)를 확인하도록 계속 조회
-        let pendingAlbumIdsOutsideList = pendingCreateAlbumIds.subtracting(listedAlbumIds).sorted()
+        // 이 기기에서 생성 요청한 앨범은 실패로 목록에서 빠졌어도 결과(실패 팝업·이벤트)를 확인하도록 계속 조회
+        let pendingAlbumIdsOutsideList = pendingCreateStore.albumIds.subtracting(listedAlbumIds).sorted()
         for albumId in listedAlbumIds + pendingAlbumIdsOutsideList where !readyAlbumIds.contains(albumId) {
             guard pollingTasks[albumId] == nil else { continue }
             if shouldPoll {
@@ -241,6 +233,13 @@ final class MainPageViewModel: ObservableObject {
         }
     }
 
+    // 알림으로 생성 대기 화면을 새로 열 때 호출: 완료·실패 확인 시작
+    // 이미 실패 처리한 앨범도 새로 연 대기 화면에서 실패를 안내할 수 있도록 실패 신호를 다시 허용
+    func startWatchingCreation(albumId: Int) async {
+        failedAlbumIds.remove(albumId)
+        await handleAlbumCompleted(albumId: albumId)
+    }
+
     // musicUrl 조회: 즉시 1회 확인 후 5초 간격, 최대 maximumPollingAttempts회
     private func pollMusic(for albumId: Int) async {
         for attempt in 0..<maximumPollingAttempts {
@@ -253,6 +252,8 @@ final class MainPageViewModel: ObservableObject {
             return
         }
         pollingTasks[albumId] = nil
+        // 최대 횟수까지 결과를 확인하지 못한 앨범(삭제된 앨범 등)은 앱을 켤 때마다 다시 조회하지 않도록 기록 삭제
+        pendingCreateStore.remove(albumId)
     }
 
     // 조회 결과가 완료·실패 중 하나면 해당 처리 후 true, 아직 생성 중이면 false
@@ -299,9 +300,9 @@ final class MainPageViewModel: ObservableObject {
         pollingTasks[albumId] = nil
         lastCompletedAlbumId = albumId
 
-        // 앨범 생성 완료 추적: 이번 실행에서 생성 요청한 앨범만 1회 전송
-        // 앱 재시작 후 기존 완료 앨범 재감지·수정 후 음악 재생성 완료는 제외
-        guard pendingCreateAlbumIds.remove(albumId) != nil else { return }
+        // 앨범 생성 완료 추적: 이 기기에서 생성 요청한 앨범만 1회 전송
+        // 이미 집계한 완료 앨범 재감지·수정 후 음악 재생성 완료는 제외
+        guard pendingCreateStore.remove(albumId) else { return }
         analytics.log(.albumCreateComplete, parameters: [
             .genre: detail.genre?.serverValue ?? "unknown",
             .hasLyrics: detail.withLyrics,
@@ -311,35 +312,26 @@ final class MainPageViewModel: ObservableObject {
     }
 
     // 처음 생성 실패 푸시 수신: 진행 중인 폴링을 멈추고 실패 처리
-    // - 앱 재시작 후 받은 푸시도 생성 실패로 확정된 것이므로 album_create_fail 전송 대상
     func handleMusicGenerationFailedPush(albumId: Int) {
         pollingTasks[albumId]?.cancel()
-        finalizeFailure(for: albumId, isConfirmedCreateFailure: true)
+        finalizeFailure(for: albumId)
     }
 
     // 음악 생성 실패 시: 카드 제거 + 실패 신호 + 폴링 Task 정리
     // - 처음 생성에 실패한 앨범은 목록 조회에서도 빠지므로 화면에서도 바로 제거
-    // - 이번 실행에서 생성 요청한 앨범이거나 처음 생성 실패 푸시로 확인된 앨범만 album_create_fail 전송 (앨범당 1회)
-    private func finalizeFailure(for albumId: Int, isConfirmedCreateFailure: Bool = false) {
+    // - 이 기기에서 생성 요청한 앨범만 album_create_fail 전송 (앨범당 1회)
+    private func finalizeFailure(for albumId: Int) {
         pollingTasks[albumId] = nil
         if failedAlbumIds.insert(albumId).inserted {
             albums.removeAll { $0.id == albumId }
             lastFailedAlbumId = albumId
         }
 
-        let wasPendingCreate = pendingCreateAlbumIds.remove(albumId) != nil
-        guard wasPendingCreate || isConfirmedCreateFailure,
-              loggedCreateFailAlbumIds.insert(albumId).inserted else { return }
+        guard pendingCreateStore.remove(albumId) else { return }
         analytics.log(.albumCreateFail, parameters: [
             .step: AnalyticsStep.musicGeneration.rawValue,
             .errorType: Self.musicGenerationFailedErrorType
         ])
-    }
-
-    // 신고된 앨범을 로컬에서 숨김 처리
-    func hideAlbum(id: Int) {
-        // TODO: 신고하기 API 연동 후 서버 요청 추가
-        hiddenAlbumIds.insert(id)
     }
 
     // 뷰 사라질 때 모든 폴링 Task 취소

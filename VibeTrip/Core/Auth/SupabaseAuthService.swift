@@ -37,15 +37,18 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
 
     private let client: SupabaseClient
     private let urlSession: URLSession
+    private let providerStore: LoginProviderStore
 
     // MARK: - Init
 
     init(
         client: SupabaseClient = SupabaseClientProvider.shared,
-        urlSession: URLSession = .shared
+        urlSession: URLSession = .shared,
+        providerStore: LoginProviderStore = LoginProviderStore()
     ) {
         self.client = client
         self.urlSession = urlSession
+        self.providerStore = providerStore
     }
 
     // MARK: - SessionAuthServiceProtocol
@@ -60,6 +63,7 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
 
         // 세션 발급 이후 작업은 실패해도 로그인은 유지 (다음 로그인 시 다시 반영)
         let memberId = session.user.id
+        providerStore.save(credential.provider, memberId: memberId)
         await saveNameIfNeeded(credential.fullName, memberId: memberId)
         await registerDevice(memberId: memberId, deviceId: deviceId, fcmToken: fcmToken)
     }
@@ -96,6 +100,7 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
             }
         }
 
+        providerStore.remove()
         // 서버 세션 종료 실패(네트워크 등) 시에도 기기에 저장된 세션은 제거
         do {
             try await client.auth.signOut()
@@ -183,6 +188,23 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
         return Self.loginProvider(of: user)
     }
 
+    var signedInProvider: LoginProvider? {
+        guard let user = client.auth.currentSession?.user else { return nil }
+        return Self.signedInProvider(of: user, recordedProvider: providerStore.provider(memberId: user.id))
+    }
+
+    // 이번에 로그인한 제공자 판별 (화면 표시용)
+    // - 기기에 기록이 있으면 기록 사용
+    // - 기록이 없으면(기록 기능이 없던 버전에서 로그인) 연결된 계정이 하나일 때만 그 계정, 둘 이상이면 알 수 없어 nil
+    static func signedInProvider(of user: User, recordedProvider: LoginProvider?) -> LoginProvider? {
+        if let recordedProvider {
+            return recordedProvider
+        }
+        let linkedProviders = Set((user.identities ?? []).map(\.provider))
+        guard linkedProviders.count <= 1 else { return nil }
+        return loginProvider(of: user)
+    }
+
     // 회원의 로그인 제공자 판별
     // - 애플 계정이 연결되어 있으면 애플 (같은 이메일로 자동 연결된 경우 포함, 탈퇴 함수의 Apple 회원 판별과 동일)
     // - 그 외에는 가입 시 제공자
@@ -199,6 +221,7 @@ final class SupabaseAuthService: SessionAuthServiceProtocol {
 
     // 서버 계정이 이미 삭제되어 서버 로그아웃 요청 없이 기기 세션만 제거
     func clearLocalSession() async {
+        providerStore.remove()
         try? await client.auth.signOut(scope: .local)
     }
 

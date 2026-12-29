@@ -50,6 +50,9 @@ enum AnalyticsParam: String {
     // album_open
     case source
 
+    // music_play
+    case playType = "play_type"
+
     // album_edit_complete
     case musicRegenerated = "music_regenerated"
 
@@ -65,8 +68,22 @@ enum AnalyticsStep: String {
     case musicGeneration = "music_generation"
 }
 
+enum AnalyticsErrorType: String {
+    case networkError = "network_error"
+    case serverError = "server_error"
+    case unauthorized
+    case unknown
+}
+
 enum AnalyticsSource: String {
     case mainList = "main_list"
     case afterCreate = "after_create"
     case notification
+}
+
+enum AnalyticsPlayType: String {
+    // 상세 진입 시 자동 재생
+    case auto
+    // 재생 버튼으로 재생
+    case manual
 }

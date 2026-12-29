@@ -41,8 +41,9 @@ struct AlbumDetailView: View {
     // 저장공간 부족 토스트 표시 여부
     @State private var isStorageFullToastVisible: Bool = false
     
-    // 신고 완료 토스트 표시 여부
+    // 신고 결과 토스트 표시 여부
     @State private var isReportToastVisible: Bool = false
+    @State private var reportToastTask: Task<Void, Never>? = nil
     
     // 음악 공유 시트 표시 여부
     @State private var downloadedMusicURL: URL? = nil
@@ -76,7 +77,9 @@ struct AlbumDetailView: View {
 
     // 음악 청취 추적용 상태
     // 2초 이상 청취 시 music_play 전송
-    @State private var musicPlayLogged: Bool = false
+    // 자동 재생·재생 버튼 재생을 각각 상세 진입당 1회 전송
+    @State private var currentPlayType: AnalyticsPlayType = .auto
+    @State private var loggedPlayTypes: Set<AnalyticsPlayType> = []
     @State private var musicPlayTask: Task<Void, Never>? = nil
     private let musicPlayThresholdSeconds: UInt64 = 2_000_000_000
     
@@ -235,11 +238,11 @@ struct AlbumDetailView: View {
                 }
             }
             
-            // 신고 완료 토스트
-            if isReportToastVisible {
+            // 신고 결과 토스트
+            if isReportToastVisible, let result = logViewModel.reportResult {
                 VStack {
                     Spacer()
-                    AppToastView(message: "신고처리가 완료되었습니다.", systemImageName: "checkmark.circle")
+                    AppToastView(message: result.message, systemImageName: result.iconName)
                         .padding(.bottom, 20)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -273,15 +276,8 @@ struct AlbumDetailView: View {
         .sheet(isPresented: $isReportSheetPresented) {
             ReportBottomSheetView(isPresented: $isReportSheetPresented) { reason in
                 isReportSheetPresented = false
-                // TODO: 신고하기 API 연동
-                // albumId(displayModel.albumId), reason(reason.rawValue)을 서버로 전송하는 API를 연결하세요.
-                _ = reason
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    showReportToast()
-                }
+                Task { await logViewModel.reportMusic(reason: reason) }
             }
-            .presentationDetents([.height(286)])
-            .presentationDragIndicator(.hidden)
         }
         .task {
             async let logs: () = logViewModel.loadInitialLogs()
@@ -297,6 +293,11 @@ struct AlbumDetailView: View {
         .onChange(of: logViewModel.deleteLogToastMessage) { _, message in
             guard message != nil else { return }
             showDeleteLogToast()
+        }
+        // 신고 저장이 끝나면 결과 토스트 표시
+        .onChange(of: logViewModel.reportResult) { _, result in
+            guard result != nil else { return }
+            showReportToast()
         }
         // 삭제 성공 시: fullScreenCover 닫기
         .onChange(of: logViewModel.didDeleteAlbum) { _, didDelete in
@@ -328,6 +329,7 @@ struct AlbumDetailView: View {
         // 음악 준비 완료 시 자동 재생
         .onChange(of: logViewModel.isMusicUrlReady) { _, isReady in
             guard isReady, let url = logViewModel.musicUrl else { return }
+            currentPlayType = .auto
             musicService.play(url: url)
         }
         // 재생 상태 변화 추적: 2초 이상 연속 재생 시 music_play 전송
@@ -469,12 +471,19 @@ private extension AlbumDetailView {
         }
     }
     
-    // 신고 완료 토스트 표시 후 자동 숨김
+    // 신고 결과 토스트 표시 후 자동 숨김 (신고 시트가 닫힌 뒤 보이도록 잠시 후 표시)
     func showReportToast() {
-        withAnimation { isReportToastVisible = true }
-        Task {
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
+        reportToastTask?.cancel()
+        reportToastTask = Task {
+            do {
+                try await Task.sleep(for: .seconds(Constants.reportToastDelay))
+                withAnimation { isReportToastVisible = true }
+                try await Task.sleep(for: .seconds(Constants.reportToastDuration))
+            } catch {
+                return // 새 신고 결과를 표시하기 위해 취소됨
+            }
             withAnimation { isReportToastVisible = false }
+            logViewModel.consumeReportResult()
         }
     }
     
@@ -571,7 +580,7 @@ private extension AlbumDetailView {
                 referenceTitle: "일시정지",
                 action: {
                     guard logViewModel.isMusicUrlReady else { return }
-                    musicService.toggle()
+                    toggleMusic()
                 }
             )
             .opacity(logViewModel.isMusicUrlReady ? 1.0 : 0.4)
@@ -599,18 +608,25 @@ private extension AlbumDetailView {
         }
     }
 
-    // 재생 상태 변화 -> 2초 청취 카운트 관리 (자동/수동 모두 포함, 진입당 1회 전송)
+    // 재생/일시정지 버튼 동작
+    func toggleMusic() {
+        currentPlayType = .manual
+        musicService.toggle()
+    }
+
+    // 재생 상태 변화 -> 2초 청취 카운트 관리 (자동/수동 각각 진입당 1회 전송)
     func handlePlayingStateChange(isPlaying: Bool) {
-        guard !musicPlayLogged else { return }
         if isPlaying {
             musicPlayTask?.cancel()
+            let playType = currentPlayType
+            guard !loggedPlayTypes.contains(playType) else { return }
             musicPlayTask = Task { [thresholdSeconds = musicPlayThresholdSeconds] in
                 try? await Task.sleep(nanoseconds: thresholdSeconds)
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
-                    guard !musicPlayLogged, musicService.isPlaying else { return }
-                    analytics.log(.musicPlay)
-                    musicPlayLogged = true
+                    guard !loggedPlayTypes.contains(playType), musicService.isPlaying else { return }
+                    analytics.log(.musicPlay, parameters: [.playType: playType.rawValue])
+                    loggedPlayTypes.insert(playType)
                 }
             }
         } else {
@@ -623,7 +639,8 @@ private extension AlbumDetailView {
     func resetMusicPlayTracking() {
         musicPlayTask?.cancel()
         musicPlayTask = nil
-        musicPlayLogged = false
+        currentPlayType = .auto
+        loggedPlayTypes = []
     }
 
     // 스크롤을 따라 움직이다가 네비게이션 바에 도달하면 고정되는 액션 버튼 오버레이
@@ -641,7 +658,7 @@ private extension AlbumDetailView {
                             referenceTitle: "일시정지",
                             action: {
                                 guard logViewModel.isMusicUrlReady else { return }
-                                musicService.toggle()
+                                toggleMusic()
                             }
                         )
                         .opacity(logViewModel.isMusicUrlReady ? 1.0 : 0.4)
@@ -755,6 +772,7 @@ private extension AlbumDetailView {
             
             AlbumDetailAlbumMenuPopup(
                 isMusicUrlReady: logViewModel.isMusicUrlReady,
+                canReportMusic: logViewModel.canReportMusic,
                 onDownloadMusic: {
                     isAlbumMenuVisible = false
                     Task { await logViewModel.downloadMusic(albumTitle: albumTitle) }
@@ -810,11 +828,26 @@ private extension AlbumDetailView {
     }
 }
 
+// MARK: - ReportResult + Icon
+
+private extension AlbumDetailViewModel.ReportResult {
+    var iconName: String {
+        switch self {
+        case .succeeded: return "checkmark.circle"
+        case .failed:    return "exclamationmark.circle"
+        }
+    }
+}
+
 // MARK: - Constants
 
 private extension AlbumDetailView {
     
     enum Constants {
+        // 신고 결과 토스트 (초)
+        static let reportToastDelay: Double = 0.3
+        static let reportToastDuration: Double = 3
+        
         static let horizontalPadding: CGFloat = 20
         
         // 커버 이미지

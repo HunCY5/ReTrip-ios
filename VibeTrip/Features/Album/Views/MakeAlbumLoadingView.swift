@@ -166,6 +166,16 @@ struct MakeAlbumLoadingView: View {
                         confirmTitle: "확인",
                         cancelTitle: nil
                     )
+                case .limitExceeded:
+                    // 하루 횟수 초과: 오늘은 재시도 불가
+                    ExitPopupView(
+                        title: MusicQuota.exhaustedTitle,
+                        message: MusicQuota.resetGuide,
+                        onCancel: {},
+                        onConfirm: onDismissToMain,
+                        confirmTitle: "확인",
+                        cancelTitle: nil
+                    )
                 }
             }
         }

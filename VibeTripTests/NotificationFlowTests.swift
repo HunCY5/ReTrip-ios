@@ -154,6 +154,105 @@ final class NotificationFlowTests: XCTestCase {
         }
     }
 
+    // MARK: - CreatingAlbumDestination
+
+    // 완성된 앨범 -> 앨범 상세
+    func test_creatingAlbumDestination_completed_opensAlbumDetail() async {
+        let detail = Self.makeAlbumDetail(
+            musicUrl: URL(string: "https://example.com/song.mp3"),
+            musicStatus: .completed
+        )
+
+        let destination = await CreatingAlbumDestination.resolve(albumId: 80) { _ in detail }
+
+        guard case .albumDetail(let albumId) = destination else {
+            return XCTFail("앨범 상세로 이동해야 합니다")
+        }
+        XCTAssertEqual(albumId, 80)
+    }
+
+    // 재생성에 실패해 이전 음악이 남은 앨범 -> 앨범 상세
+    func test_creatingAlbumDestination_regenerationFailed_opensAlbumDetail() async {
+        let detail = Self.makeAlbumDetail(
+            musicUrl: URL(string: "https://example.com/song.mp3"),
+            musicStatus: .failed
+        )
+
+        let destination = await CreatingAlbumDestination.resolve(albumId: 81) { _ in detail }
+
+        guard case .albumDetail(let albumId) = destination else {
+            return XCTFail("앨범 상세로 이동해야 합니다")
+        }
+        XCTAssertEqual(albumId, 81)
+    }
+
+    // 처음 생성에 실패한 앨범 -> 실패한 앨범 정보로 채운 앨범 만들기
+    func test_creatingAlbumDestination_firstCreationFailed_opensPrefilledMakeAlbum() async {
+        let detail = Self.makeAlbumDetail(musicUrl: nil, musicStatus: .failed)
+
+        let destination = await CreatingAlbumDestination.resolve(albumId: 82) { _ in detail }
+
+        guard case .makeAlbum(let retrySource) = destination else {
+            return XCTFail("앨범 만들기로 이동해야 합니다")
+        }
+        XCTAssertEqual(retrySource.albumId, 82)
+        XCTAssertEqual(retrySource.detail.region, detail.region)
+    }
+
+    // 아직 생성 중이거나 음악 정보가 없는 앨범 -> 생성 대기 화면
+    func test_creatingAlbumDestination_notFinished_opensCreationLoading() async {
+        for musicStatus in [AlbumMusicStatus.creating, nil] {
+            let detail = Self.makeAlbumDetail(musicUrl: nil, musicStatus: musicStatus)
+
+            let destination = await CreatingAlbumDestination.resolve(albumId: 83) { _ in detail }
+
+            guard case .creationLoading(let albumId) = destination else {
+                return XCTFail("생성 대기 화면으로 이동해야 합니다")
+            }
+            XCTAssertEqual(albumId, 83)
+        }
+    }
+
+    // 삭제된 앨범 -> 삭제 안내
+    func test_creatingAlbumDestination_albumNotFound_showsDeletedAlbum() async {
+        let destination = await CreatingAlbumDestination.resolve(albumId: 84) { _ in
+            throw AlbumError.albumNotFound
+        }
+
+        guard case .deletedAlbum = destination else {
+            return XCTFail("삭제된 앨범으로 안내해야 합니다")
+        }
+    }
+
+    // 앨범 식별자 없는 알림 -> 조회 없이 삭제 안내
+    func test_creatingAlbumDestination_withoutAlbumId_showsDeletedAlbumWithoutFetch() async {
+        var fetchCount = 0
+
+        let destination = await CreatingAlbumDestination.resolve(albumId: nil) { _ in
+            fetchCount += 1
+            return Self.makeAlbumDetail(musicUrl: nil, musicStatus: .creating)
+        }
+
+        guard case .deletedAlbum = destination else {
+            return XCTFail("삭제된 앨범으로 안내해야 합니다")
+        }
+        XCTAssertEqual(fetchCount, 0)
+    }
+
+    // 네트워크·서버 오류로 상태를 확인하지 못함 -> 생성 대기 화면
+    func test_creatingAlbumDestination_fetchFailed_opensCreationLoading() async {
+        let errors: [Error] = [URLError(.notConnectedToInternet), AlbumError.serverError]
+
+        for error in errors {
+            let destination = await CreatingAlbumDestination.resolve(albumId: 85) { _ in throw error }
+
+            guard case .creationLoading(let albumId) = destination else {
+                return XCTFail("생성 대기 화면으로 이동해야 합니다")
+            }
+            XCTAssertEqual(albumId, 85)
+        }
+    }
+
     private static func makeAlbumDetail(musicUrl: URL?, musicStatus: AlbumMusicStatus?) -> AlbumDetail {
         AlbumDetail(
             title: nil,
