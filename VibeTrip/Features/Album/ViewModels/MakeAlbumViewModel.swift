@@ -425,7 +425,7 @@ final class MakeAlbumViewModel: ObservableObject {
             return .serverError
         case .unauthorized:
             return .unauthorized
-        case .dailyLimitExceeded, .unknown, nil:
+        case .dailyLimitExceeded, .albumNotFound, .unknown, nil:
             return .unknown
         }
     }

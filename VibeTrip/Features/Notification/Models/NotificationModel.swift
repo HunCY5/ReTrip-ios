@@ -43,6 +43,42 @@ enum FailedAlbumDestination {
     }
 }
 
+// MARK: - CreatingAlbumDestination
+
+// 생성 중 알림을 눌렀을 때 이동할 화면
+enum CreatingAlbumDestination {
+    // 앨범 상세 (완성됐거나, 재생성 실패로 이전 음악이 남은 앨범)
+    case albumDetail(albumId: Int)
+    // 처음 생성에 실패한 앨범 정보로 채운 앨범 만들기
+    case makeAlbum(retrySource: MakeAlbumRetrySource)
+    // 생성 대기 화면 (아직 생성 중이거나, 네트워크·서버 오류로 상태를 확인하지 못한 앨범)
+    case creationLoading(albumId: Int)
+    // 삭제된 앨범 안내 (앨범이 삭제되면 알림의 앨범 식별자도 비워짐)
+    case deletedAlbum
+
+    // 앨범을 조회한 결과로 이동 화면 결정
+    static func resolve(
+        albumId: Int?,
+        fetchAlbum: (Int) async throws -> AlbumDetail
+    ) async -> CreatingAlbumDestination {
+        guard let albumId else { return .deletedAlbum }
+        do {
+            let detail = try await fetchAlbum(albumId)
+            if detail.musicUrl != nil {
+                return .albumDetail(albumId: albumId)
+            }
+            if detail.isMusicGenerationFailed {
+                return .makeAlbum(retrySource: MakeAlbumRetrySource(albumId: albumId, detail: detail))
+            }
+            return .creationLoading(albumId: albumId)
+        } catch AlbumError.albumNotFound {
+            return .deletedAlbum
+        } catch {
+            return .creationLoading(albumId: albumId)
+        }
+    }
+}
+
 // MARK: - NotificationItem
 
 // 개별 알림 데이터

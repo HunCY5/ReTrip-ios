@@ -102,6 +102,8 @@ final class AlbumService: AlbumServiceProtocol {
     private static let unauthorizedStatusCode = 401
     // 하루 음악 생성 횟수를 넘었을 때의 HTTP 상태 코드
     private static let tooManyRequestsStatusCode = 429
+    // 단건 조회 결과가 없을 때의 PostgREST 오류 코드
+    private static let noRowsErrorCode = "PGRST116"
     // 로그인 세션이 없거나 만료되어 갱신할 수 없는 경우의 오류 코드
     private static let sessionExpiredErrorCodes: [Auth.ErrorCode] = [
         .sessionNotFound, .sessionExpired, .refreshTokenNotFound, .refreshTokenAlreadyUsed
@@ -301,14 +303,19 @@ final class AlbumService: AlbumServiceProtocol {
     }
 
     // 앨범 정보 + 음악 정보 한 번에 조회 (RLS로 본인 앨범이 아니면 조회 실패)
+    // - 조회 결과가 없으면 네트워크·서버 오류와 구분할 수 있도록 albumNotFound로 변환
     func fetchAlbum(albumId: Int) async throws -> AlbumDetail {
-        let row: AlbumDetailRow = try await supabase.from(Table.album)
-            .select(Self.albumDetailColumns)
-            .eq("id", value: albumId)
-            .single()
-            .execute()
-            .value
-        return makeAlbumDetail(from: row)
+        do {
+            let row: AlbumDetailRow = try await supabase.from(Table.album)
+                .select(Self.albumDetailColumns)
+                .eq("id", value: albumId)
+                .single()
+                .execute()
+                .value
+            return makeAlbumDetail(from: row)
+        } catch let error as PostgrestError where error.code == Self.noRowsErrorCode {
+            throw AlbumError.albumNotFound
+        }
     }
 
     // 로그 작성: 사진 업로드 -> 로그와 사진 정보 한 번에 추가
