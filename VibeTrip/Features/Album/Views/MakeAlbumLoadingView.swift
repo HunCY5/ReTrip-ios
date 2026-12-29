@@ -45,8 +45,8 @@ struct MakeAlbumLoadingView: View {
     }
     
     private enum Copy {
-        static let title = "여행의 여운을 음악으로 담아내고 있어요."
-        static let body = "사진 속 소중한 기억들이 멜로디로 변하고 있어요.\n잠시만 기다려 주세요!"
+        static let title = String(localized: "여행의 여운을 음악으로 담아내고 있어요.")
+        static let body = String(localized: "사진 속 소중한 기억들이 멜로디로 변하고 있어요.\n잠시만 기다려 주세요!")
     }
     
     private func typographyScale(availableWidth: CGFloat) -> CGFloat {
@@ -149,21 +149,21 @@ struct MakeAlbumLoadingView: View {
                 case .networkError:
                     // 네트워크 오류: 재시도 가능
                     ExitPopupView(
-                        title: "네트워크 오류",
-                        message: "연결 상태가 원활하지 않아 음악 생성이 중단 되었습니다.\n연결 확인 후 음악 생성을 다시 시도해 주세요.",
+                        title: String(localized: "네트워크 오류"),
+                        message: String(localized: "연결 상태가 원활하지 않아 음악 생성이 중단 되었습니다.\n연결 확인 후 음악 생성을 다시 시도해 주세요."),
                         onCancel: onDismissToMain,
                         onConfirm: onRetry,
-                        confirmTitle: "다시 시도",
-                        cancelTitle: "나중에 하기"
+                        confirmTitle: String(localized: "다시 시도"),
+                        cancelTitle: String(localized: "나중에 하기")
                     )
                 case .fatalError:
                     // 생성 실패: 재시도 불가
                     ExitPopupView(
-                        title: "음악을 만들지 못했어요",
-                        message: "음악 생성 중 오류가 발생했습니다.\n잠시 후 다시 시도해 주세요.",
+                        title: String(localized: "음악을 만들지 못했어요"),
+                        message: String(localized: "음악 생성 중 오류가 발생했습니다.\n잠시 후 다시 시도해 주세요."),
                         onCancel: {},
                         onConfirm: onDismissToMain,
-                        confirmTitle: "확인",
+                        confirmTitle: String(localized: "확인"),
                         cancelTitle: nil
                     )
                 case .limitExceeded:
@@ -173,7 +173,7 @@ struct MakeAlbumLoadingView: View {
                         message: MusicQuota.resetGuide,
                         onCancel: {},
                         onConfirm: onDismissToMain,
-                        confirmTitle: "확인",
+                        confirmTitle: String(localized: "확인"),
                         cancelTitle: nil
                     )
                 }

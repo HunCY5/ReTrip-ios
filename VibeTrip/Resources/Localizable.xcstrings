@@ -17,6 +17,22 @@
         }
       }
     },
+    "500자 이상 입력 불가해요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can enter up to 500 characters."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "500자 이상 입력 불가해요."
+          }
+        }
+      }
+    },
     "AI 음악 신고하기" : {
       "localizations" : {
         "en" : {
@@ -29,6 +45,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AI 음악 신고하기"
+          }
+        }
+      }
+    },
+    "AI 음악을 만들까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create AI music?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 음악을 만들까요?"
           }
         }
       }
@@ -61,6 +93,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple로 로그인함"
+          }
+        }
+      }
+    },
+    "가사 미포함" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without Lyrics"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 미포함"
+          }
+        }
+      }
+    },
+    "가사 포함" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With Lyrics"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 포함"
+          }
+        }
+      }
+    },
+    "가사 포함 여부" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 포함 여부"
           }
         }
       }
@@ -225,6 +305,22 @@
         }
       }
     },
+    "나만의 취향을 담은 감성적인 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heartfelt music with a personal touch"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나만의 취향을 담은 감성적인 음악"
+          }
+        }
+      }
+    },
     "나중에 하기" : {
       "localizations" : {
         "en" : {
@@ -237,6 +333,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "나중에 하기"
+          }
+        }
+      }
+    },
+    "남성 보컬" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Male Vocal"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남성 보컬"
           }
         }
       }
@@ -305,6 +417,38 @@
         }
       }
     },
+    "네트워크 오류" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network Error"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 오류"
+          }
+        }
+      }
+    },
+    "노을과 휴식에 어울리는 부드러운 감성 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mellow music for sunsets and downtime"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노을과 휴식에 어울리는 부드러운 감성 음악"
+          }
+        }
+      }
+    },
     "다시 보지 않기" : {
       "localizations" : {
         "en" : {
@@ -333,6 +477,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "다시 시도"
+          }
+        }
+      }
+    },
+    "다음으로" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음으로"
           }
         }
       }
@@ -381,6 +541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "더 보기"
+          }
+        }
+      }
+    },
+    "따뜻하고 편안한 통기타 감성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warm, cozy acoustic guitar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "따뜻하고 편안한 통기타 감성"
           }
         }
       }
@@ -545,6 +721,22 @@
         }
       }
     },
+    "리듬감 있게 몰입되는 세련된 전자 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleek electronic music with an immersive groove"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리듬감 있게 몰입되는 세련된 전자 음악"
+          }
+        }
+      }
+    },
     "리트립을 떠나시겠어요?" : {
       "localizations" : {
         "en" : {
@@ -573,6 +765,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "마이페이지"
+          }
+        }
+      }
+    },
+    "몽환적이고 신비로운 분위기의 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dreamy, mysterious soundscapes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "몽환적이고 신비로운 분위기의 음악"
           }
         }
       }
@@ -689,6 +897,70 @@
         }
       }
     },
+    "미선택 시 장르는 Lofi로 선택됩니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you don't choose, the genre will be Lofi"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미선택 시 장르는 Lofi로 선택됩니다"
+          }
+        }
+      }
+    },
+    "미선택 시 장르는 Pop으로 선택됩니다" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you don't choose, the genre will be Pop"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미선택 시 장르는 Pop으로 선택됩니다"
+          }
+        }
+      }
+    },
+    "바다와 여행이 떠오르는 시원한 리듬" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breezy rhythms that evoke the sea and travel"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바다와 여행이 떠오르는 시원한 리듬"
+          }
+        }
+      }
+    },
+    "밝고 트렌디한 대중 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bright, trendy popular music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "밝고 트렌디한 대중 음악"
+          }
+        }
+      }
+    },
     "배경 음악 다운로드" : {
       "localizations" : {
         "en" : {
@@ -721,6 +993,38 @@
         }
       }
     },
+    "보컬 성별 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vocal"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보컬 성별 선택"
+          }
+        }
+      }
+    },
+    "부드럽고 세련된 감성의 그루브 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smooth, stylish grooves"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부드럽고 세련된 감성의 그루브 음악"
+          }
+        }
+      }
+    },
     "부적절하거나 불쾌한 가사" : {
       "localizations" : {
         "en" : {
@@ -733,6 +1037,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "부적절하거나 불쾌한 가사"
+          }
+        }
+      }
+    },
+    "사진" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진"
+          }
+        }
+      }
+    },
+    "사진 속 소중한 기억들이 멜로디로 변하고 있어요.\n잠시만 기다려 주세요!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The memories in your photo are becoming a melody.\nJust a moment!"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 속 소중한 기억들이 멜로디로 변하고 있어요.\n잠시만 기다려 주세요!"
           }
         }
       }
@@ -765,6 +1101,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진은 최대 5장까지 고를 수 있어요."
+          }
+        }
+      }
+    },
+    "사진을 분석해 어울리는 노래를 만듭니다.\n데이터는 보안이 강화된 AI 엔진을 통해 분석되며\n음악 생성에만 활용됩니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We analyze your photo to create a matching song.\nYour data is analyzed by a secure AI engine\nand used only to create music."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 분석해 어울리는 노래를 만듭니다.\n데이터는 보안이 강화된 AI 엔진을 통해 분석되며\n음악 생성에만 활용됩니다."
+          }
+        }
+      }
+    },
+    "사진을 불러오지 못했어요. 다시 시도해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the photo. Please try again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 불러오지 못했어요. 다시 시도해 주세요."
           }
         }
       }
@@ -829,6 +1197,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "서비스 이용약관"
+          }
+        }
+      }
+    },
+    "선택 입력" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 입력"
+          }
+        }
+      }
+    },
+    "선택한 날짜" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected dates"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 날짜"
+          }
+        }
+      }
+    },
+    "수정 완료" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Changes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수정 완료"
+          }
+        }
+      }
+    },
+    "수정에 실패했어요. 다시 시도해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save your changes. Please try again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수정에 실패했어요. 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "시원하고 자유로운 밴드 사운드" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bold, free-spirited band sound"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시원하고 자유로운 밴드 사운드"
+          }
+        }
+      }
+    },
+    "시작하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작하기"
           }
         }
       }
@@ -1073,6 +1537,22 @@
         }
       }
     },
+    "앨범 생성하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 생성하기"
+          }
+        }
+      }
+    },
     "앨범 수정" : {
       "localizations" : {
         "en" : {
@@ -1085,6 +1565,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앨범 수정"
+          }
+        }
+      }
+    },
+    "앨범 수정을 멈출까요?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop editing the album?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 수정을 멈출까요?"
+          }
+        }
+      }
+    },
+    "앨범 정보만 저장했어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only album details were saved"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 정보만 저장했어요"
+          }
+        }
+      }
+    },
+    "앨범 제목" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album Title"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 제목"
+          }
+        }
+      }
+    },
+    "앨범 제목은 %lld자까지만 쓸 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album titles can be up to %lld characters."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 제목은 %lld자까지만 쓸 수 있어요."
+          }
+        }
+      }
+    },
+    "앨범 제목을 입력해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an album title."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 제목을 입력해주세요."
+          }
+        }
+      }
+    },
+    "앨범 커버 사진을 선택해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an album cover photo."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 커버 사진을 선택해주세요."
+          }
+        }
+      }
+    },
+    "앨범 코멘터리" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album Commentary"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 코멘터리"
           }
         }
       }
@@ -1169,6 +1761,22 @@
         }
       }
     },
+    "어떤 분위기의 노래를 만들고 싶나요?\n지금 느끼는 감정을 기록해보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What mood would you like for your song?\nWrite down how you feel right now."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어떤 분위기의 노래를 만들고 싶나요?\n지금 느끼는 감정을 기록해보세요."
+          }
+        }
+      }
+    },
     "업데이트가 필요해요" : {
       "localizations" : {
         "en" : {
@@ -1197,6 +1805,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "업데이트하기"
+          }
+        }
+      }
+    },
+    "에너지 넘치고 화려한 아이돌 감성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energetic, dazzling idol sound"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에너지 넘치고 화려한 아이돌 감성"
+          }
+        }
+      }
+    },
+    "여성 보컬" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Female Vocal"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여성 보컬"
+          }
+        }
+      }
+    },
+    "여행 기간" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel Dates"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행 기간"
+          }
+        }
+      }
+    },
+    "여행 기간을 입력해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select your travel dates."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행 기간을 입력해주세요."
           }
         }
       }
@@ -1233,6 +1905,70 @@
         }
       }
     },
+    "여행기간" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel Dates"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행기간"
+          }
+        }
+      }
+    },
+    "여행의 여운을 음악으로 담아내고 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning your trip into music."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행의 여운을 음악으로 담아내고 있어요."
+          }
+        }
+      }
+    },
+    "여행지" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destination"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행지"
+          }
+        }
+      }
+    },
+    "여행지 이름은 25자까지만 쓸 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destination names can be up to 25 characters."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행지 이름은 25자까지만 쓸 수 있어요."
+          }
+        }
+      }
+    },
     "여행지에서 느꼈던 추억을 기록해보세요." : {
       "localizations" : {
         "en" : {
@@ -1245,6 +1981,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "여행지에서 느꼈던 추억을 기록해보세요."
+          }
+        }
+      }
+    },
+    "여행지의 이름을 입력해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your destination."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여행지의 이름을 입력해주세요."
+          }
+        }
+      }
+    },
+    "연결 상태가 원활하지 않아 음악 생성이 중단 되었습니다.\n연결 확인 후 음악 생성을 다시 시도해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music creation stopped because of a poor connection.\nPlease check your connection and try again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 상태가 원활하지 않아 음악 생성이 중단 되었습니다.\n연결 확인 후 음악 생성을 다시 시도해 주세요."
+          }
+        }
+      }
+    },
+    "영화 같은 웅장한 분위기의 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grand, movie-like music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영화 같은 웅장한 분위기의 음악"
+          }
+        }
+      }
+    },
+    "오늘 %lld번 더 만들 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can create %lld more today."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 %lld번 더 만들 수 있어요."
           }
         }
       }
@@ -1277,6 +2077,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "오늘 남은 횟수 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "오늘 횟수를 모두 사용했어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You've reached today's limit"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 횟수를 모두 사용했어요"
           }
         }
       }
@@ -1345,6 +2161,22 @@
         }
       }
     },
+    "음악 생성 중 오류가 발생했습니다.\n잠시 후 다시 시도해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong while creating your music.\nPlease try again in a moment."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악 생성 중 오류가 발생했습니다.\n잠시 후 다시 시도해 주세요."
+          }
+        }
+      }
+    },
     "음악 생성에 실패했어요. 다시 만들어 주세요." : {
       "localizations" : {
         "en" : {
@@ -1357,6 +2189,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "음악 생성에 실패했어요. 다시 만들어 주세요."
+          }
+        }
+      }
+    },
+    "음악 재생성 여부" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate Music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악 재생성 여부"
+          }
+        }
+      }
+    },
+    "음악으로 만들고 싶은 순간을 올려주세요. \nAI가 사진의 온도와 색감을 곡으로 빚어냅니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a moment you'd like to turn into music. \nAI shapes its warmth and colors into a song."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악으로 만들고 싶은 순간을 올려주세요. \nAI가 사진의 온도와 색감을 곡으로 빚어냅니다."
+          }
+        }
+      }
+    },
+    "음악은 하루 %lld번까지 만들 수 있어요.\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily music limit: %1$lld\n%2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악은 하루 %1$lld번까지 만들 수 있어요.\n%2$@"
+          }
+        }
+      }
+    },
+    "음악을 만들지 못했어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Create Music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음악을 만들지 못했어요"
           }
         }
       }
@@ -1473,6 +2369,22 @@
         }
       }
     },
+    "자정이 지나면 다시 만들 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can create again after midnight (Korea time)."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자정이 지나면 다시 만들 수 있어요."
+          }
+        }
+      }
+    },
     "작성을 멈출까요?" : {
       "localizations" : {
         "en" : {
@@ -1489,6 +2401,54 @@
         }
       }
     },
+    "잔잔한 피아노 중심의 편안한 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calm, soothing piano-led music"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잔잔한 피아노 중심의 편안한 음악"
+          }
+        }
+      }
+    },
+    "장르 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "장르 선택"
+          }
+        }
+      }
+    },
+    "장르 설명" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre Guide"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "장르 설명"
+          }
+        }
+      }
+    },
     "재생" : {
       "localizations" : {
         "en" : {
@@ -1501,6 +2461,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "재생"
+          }
+        }
+      }
+    },
+    "재생성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recreate"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생성"
+          }
+        }
+      }
+    },
+    "재생성 하지않음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Current"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생성 하지않음"
+          }
+        }
+      }
+    },
+    "재즈바 같은 낭만적인 분위기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Romantic jazz bar mood"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재즈바 같은 낭만적인 분위기"
+          }
+        }
+      }
+    },
+    "재즈바 같은 여유롭고 낭만적인 연주" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relaxed, romantic jazz bar instrumentals"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재즈바 같은 여유롭고 낭만적인 연주"
           }
         }
       }
@@ -1649,6 +2673,38 @@
         }
       }
     },
+    "청량하고 맑은 일본 감성의 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fresh, clear music with a Japanese feel"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "청량하고 맑은 일본 감성의 음악"
+          }
+        }
+      }
+    },
+    "추억과 감성을 담은 잔잔한 음악" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gentle music full of memories and emotion"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추억과 감성을 담은 잔잔한 음악"
+          }
+        }
+      }
+    },
     "취소" : {
       "localizations" : {
         "en" : {
@@ -1761,6 +2817,22 @@
         }
       }
     },
+    "페이지를 벗어나면 작성 중인 내용이\n저장되지 않고 사라지게 돼요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you leave this page,\nyour changes won't be saved."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "페이지를 벗어나면 작성 중인 내용이\n저장되지 않고 사라지게 돼요."
+          }
+        }
+      }
+    },
     "프로필을 불러오지 못했어요." : {
       "localizations" : {
         "en" : {
@@ -1777,6 +2849,102 @@
         }
       }
     },
+    "필수 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필수 선택"
+          }
+        }
+      }
+    },
+    "필수 입력" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필수 입력"
+          }
+        }
+      }
+    },
+    "필수 입력 (최대 %lld자)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required (up to %lld characters)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필수 입력 (최대 %lld자)"
+          }
+        }
+      }
+    },
+    "필수 입력 (최대 25자)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required (up to 25 characters)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필수 입력 (최대 25자)"
+          }
+        }
+      }
+    },
+    "필수 입력 항목을 모두 입력해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please fill in all required fields."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필수 입력 항목을 모두 입력해 주세요."
+          }
+        }
+      }
+    },
+    "햇살 가득한 카페 같은 감성" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The feel of a sunlit café"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "햇살 가득한 카페 같은 감성"
+          }
+        }
+      }
+    },
     "홈" : {
       "localizations" : {
         "en" : {
@@ -1789,6 +2957,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "홈"
+          }
+        }
+      }
+    },
+    "화면 숨기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide This Screen"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 숨기기"
           }
         }
       }
@@ -1837,6 +3021,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "회원탈퇴"
+          }
+        }
+      }
+    },
+    "휴식에 어울리는 잔잔한 비트" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mellow beats for unwinding"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴식에 어울리는 잔잔한 비트"
           }
         }
       }

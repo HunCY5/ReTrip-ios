@@ -35,20 +35,20 @@ nonisolated struct MusicQuota: Decodable, Equatable {
 
 nonisolated extension MusicQuota {
 
-    static let exhaustedTitle = "오늘 횟수를 모두 사용했어요"
-    static let resetGuide = "자정이 지나면 다시 만들 수 있어요."
+    static let exhaustedTitle = String(localized: "오늘 횟수를 모두 사용했어요")
+    static let resetGuide = String(localized: "자정이 지나면 다시 만들 수 있어요.")
 
     // 남은 횟수 안내, 무제한이면 nil
     var remainingGuide: String? {
         guard let remainingCount else { return nil }
         return remainingCount > 0
-            ? "오늘 \(remainingCount)번 더 만들 수 있어요."
+            ? String(localized: "오늘 \(remainingCount)번 더 만들 수 있어요.")
             : "\(Self.exhaustedTitle)."
     }
 
     // 횟수를 모두 사용했을 때의 팝업 내용
     var exhaustedMessage: String {
         guard let dailyLimit, dailyLimit > 0 else { return Self.resetGuide }
-        return "음악은 하루 \(dailyLimit)번까지 만들 수 있어요.\n\(Self.resetGuide)"
+        return String(localized: "음악은 하루 \(dailyLimit)번까지 만들 수 있어요.\n\(Self.resetGuide)")
     }
 }
