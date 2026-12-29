@@ -409,14 +409,32 @@ final class AlbumServiceSupabaseTests: XCTestCase {
         XCTAssertFalse(detail.withLyrics)
     }
 
-    // 조회 결과 없음(본인 앨범 아님 등) -> throw
-    func test_fetchAlbum_notFound_throws() async {
+    // 조회 결과 없음(삭제됨·본인 앨범 아님) -> albumNotFound
+    func test_fetchAlbum_notFound_throwsAlbumNotFound() async {
         SupabaseStubURLProtocol.handler = { SupabaseStub.response(Self.notFoundJSON, statusCode: 406, for: $0) }
 
         do {
             _ = try await sut.fetchAlbum(albumId: Constants.albumId)
             XCTFail("에러가 throw되어야 합니다")
-        } catch {}
+        } catch {
+            guard case AlbumError.albumNotFound = error else {
+                return XCTFail("albumNotFound여야 합니다: \(error)")
+            }
+        }
+    }
+
+    // 서버 오류 -> 삭제된 앨범으로 취급하지 않음
+    func test_fetchAlbum_serverError_isNotAlbumNotFound() async {
+        SupabaseStubURLProtocol.handler = { SupabaseStub.response(Self.errorJSON, statusCode: 500, for: $0) }
+
+        do {
+            _ = try await sut.fetchAlbum(albumId: Constants.albumId)
+            XCTFail("에러가 throw되어야 합니다")
+        } catch {
+            if case AlbumError.albumNotFound = error {
+                XCTFail("서버 오류를 삭제된 앨범으로 처리하면 안 됩니다")
+            }
+        }
     }
 
     // MARK: - updateAlbum
