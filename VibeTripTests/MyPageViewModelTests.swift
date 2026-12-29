@@ -90,8 +90,11 @@ final class MyPageViewModelTests: XCTestCase {
 
     // 프로필 조회 성공 시 userProfile, albumCount, logCount 정상 설정
     func test_loadProfile_success() async {
+        mockSessionAuthService.signedInProvider = .kakao
+
         await sut.loadProfile()
 
+        XCTAssertEqual(sut.signedInProvider, .kakao)
         XCTAssertNotNil(sut.userProfile)
         XCTAssertEqual(sut.userProfile?.nickname, UserProfile.mock.nickname)
         XCTAssertEqual(sut.userProfile?.email, UserProfile.mock.email)

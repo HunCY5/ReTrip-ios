@@ -141,6 +141,11 @@ struct MyPageView: View {
         VStack(spacing: 16) {
             // 가입 시 받은 카카오 이미지가 있어도 모든 회원에게 기본 그림 표시
             ProfileAvatarView(size: Constants.avatarSize)
+                .overlay(alignment: .bottomTrailing) {
+                    if let provider = viewModel.signedInProvider {
+                        LoginProviderIcon(provider: provider)
+                    }
+                }
             VStack(spacing: 8) {
                 Text(viewModel.userProfile?.nickname ?? "-")
                     .font(Font.setPretendard(weight: .semiBold, size: 18))

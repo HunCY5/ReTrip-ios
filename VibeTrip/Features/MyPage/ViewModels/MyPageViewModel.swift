@@ -16,6 +16,8 @@ import FirebaseMessaging
     // MARK: - Published
     
     @Published private(set) var userProfile: UserProfile?
+    // 로그인한 소셜 계정 (알 수 없으면 nil -> 아이콘 미표시)
+    @Published private(set) var signedInProvider: LoginProvider?
     @Published private(set) var albumCount: Int = 0
     @Published private(set) var logCount: Int = 0
     // 오늘 음악 생성 횟수 (조회 전이거나 실패하면 nil -> 배지 미표시)
@@ -85,6 +87,7 @@ import FirebaseMessaging
     // MARK: - Methods
     
     func loadProfile() async {
+        signedInProvider = sessionAuthService.signedInProvider
         isLoading = true
         defer { isLoading = false }
         do {
