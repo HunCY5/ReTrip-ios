@@ -92,7 +92,7 @@ import FirebaseMessaging
             albumCount = profile.albumCount
             logCount = profile.albumLogCount
         } catch {
-            showToast("프로필을 불러오지 못했어요.")
+            showToast(String(localized: "프로필을 불러오지 못했어요."))
         }
     }
 
@@ -144,7 +144,7 @@ import FirebaseMessaging
             await sessionAuthService.signOut(deviceId: deviceId)
             pendingCreateStore.removeAll()
             // 로그인 화면으로 복귀
-            appState.showToast(message: "로그아웃이 완료되었습니다", systemImageName: "checkmark.circle")
+            appState.showToast(message: String(localized: "로그아웃이 완료되었습니다"), systemImageName: "checkmark.circle")
             appState.isLoggedIn = false
         }
     }
@@ -166,7 +166,7 @@ import FirebaseMessaging
             } catch LoginError.cancelled {
                 return
             } catch {
-                showToast("탈퇴 처리 중 오류가 발생했어요.")
+                showToast(String(localized: "탈퇴 처리 중 오류가 발생했어요."))
                 return
             }
         }
@@ -177,7 +177,7 @@ import FirebaseMessaging
             // 서버 탈퇴 후 기기 세션 정리
             try await userService.deleteAccount(appleAuthorizationCode: appleAuthorizationCode)
         } catch {
-            showToast("탈퇴 처리 중 오류가 발생했어요.")
+            showToast(String(localized: "탈퇴 처리 중 오류가 발생했어요."))
             return
         }
 
@@ -188,7 +188,7 @@ import FirebaseMessaging
         pendingCreateStore.removeAll()
         // 탈퇴 전 기록과 이어지지 않도록 분석 식별자 초기화
         analytics.resetData()
-        appState.showToast(message: "탈퇴가 완료되었어요", systemImageName: "checkmark.circle")
+        appState.showToast(message: String(localized: "탈퇴가 완료되었어요"), systemImageName: "checkmark.circle")
         appState.isLoggedIn = false
     }
     
@@ -198,7 +198,7 @@ import FirebaseMessaging
     
     // 문의 전송 성공 시 접수 안내
     func handleInquirySent() {
-        showToast("문의가 접수되었어요.", iconName: ToastIcon.success)
+        showToast(String(localized: "문의가 접수되었어요."), iconName: ToastIcon.success)
     }
     
     func showToast(_ message: String) {
@@ -232,7 +232,7 @@ import FirebaseMessaging
                 persistNotificationEnabled(true)
             } else {
                 persistNotificationEnabled(false)
-                showToast("알림 권한이 허용되지 않았어요.")
+                showToast(String(localized: "알림 권한이 허용되지 않았어요."))
             }
 
         case .denied:
@@ -242,7 +242,7 @@ import FirebaseMessaging
 
         @unknown default:
             persistNotificationEnabled(false)
-            showToast("알림 설정을 변경하지 못했어요.")
+            showToast(String(localized: "알림 설정을 변경하지 못했어요."))
         }
     }
 

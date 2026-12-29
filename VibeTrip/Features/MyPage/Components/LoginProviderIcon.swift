@@ -56,8 +56,8 @@ struct LoginProviderIcon: View {
 
     private var accessibilityLabel: String {
         switch provider {
-        case .kakao: return "카카오로 로그인함"
-        case .apple: return "Apple로 로그인함"
+        case .kakao: return String(localized: "카카오로 로그인함")
+        case .apple: return String(localized: "Apple로 로그인함")
         }
     }
 }
