@@ -9,6 +9,7 @@ import Foundation
 
 // 알림 목록에 표시하는 제목과 본문 (알림 종류에 맞춰 앱 언어로 표시)
 // - 서버가 저장한 문구는 한국어로 고정되어 있어 사용하지 않음
+// - 푸시 문구(supabase/functions/_shared/alarm.ts)와 같은 내용이므로 바꿀 때 함께 수정
 struct NotificationText {
     let title: String
     let body: String
