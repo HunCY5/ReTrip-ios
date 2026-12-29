@@ -651,7 +651,7 @@ struct MainTabBarView: View {
         withAnimation(.easeInOut(duration: 0.24)) {
             isPresentingLoadingView = true
         }
-        Task { await mainPageViewModel.handleAlbumCompleted(albumId: albumId) }
+        Task { await mainPageViewModel.startWatchingCreation(albumId: albumId) }
     }
 
     private func returnHomeWithDeletedAlbumToast() {
