@@ -60,18 +60,28 @@ final class MyPageViewModelTests: XCTestCase {
         super.tearDown()
     }
 
-    // 횟수 조회 성공 -> 배지 표시용 값 설정, 실패 -> 오류 안내 없이 배지 숨김
+    // 횟수 조회 성공 -> 값 갱신, 실패 -> 오류 안내 없이 이전 값 유지
     func test_loadMusicQuota() async {
         let quota = MusicQuota(dailyLimit: 5, usedCount: 2)
-        let quotaService = StubMusicQuotaService(quota: quota)
+        let updatedQuota = MusicQuota(dailyLimit: 5, usedCount: 3)
+        let quotaService = StubMusicQuotaService(quota: nil)
         sut = MyPageViewModel(userService: mockUserService, quotaService: quotaService)
 
+        // 한 번도 조회하지 못함 -> 배지 미표시
+        await sut.loadMusicQuota()
+        XCTAssertNil(sut.musicQuota)
+
+        quotaService.quota = quota
         await sut.loadMusicQuota()
         XCTAssertEqual(sut.musicQuota, quota)
 
         quotaService.quota = nil
         await sut.loadMusicQuota()
-        XCTAssertNil(sut.musicQuota)
+        XCTAssertEqual(sut.musicQuota, quota)
+
+        quotaService.quota = updatedQuota
+        await sut.loadMusicQuota()
+        XCTAssertEqual(sut.musicQuota, updatedQuota)
         XCTAssertNil(sut.toastMessage)
     }
 

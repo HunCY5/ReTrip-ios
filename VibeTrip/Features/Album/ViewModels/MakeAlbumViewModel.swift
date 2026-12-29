@@ -334,7 +334,7 @@ final class MakeAlbumViewModel: ObservableObject {
         onSuccess: @escaping (Int) -> Void,
         onNetworkError: @escaping (@escaping () -> Void) -> Void,
         onFatalError: @escaping () -> Void,
-        onLimitExceeded: @escaping () -> Void = {}
+        onLimitExceeded: @escaping () -> Void
     ) {
         guard let photoData = selectedPhotoImage?.albumCoverUploadData(),
               let startDate = album.startDate,

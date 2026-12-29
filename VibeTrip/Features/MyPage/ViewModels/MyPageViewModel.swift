@@ -20,7 +20,7 @@ import FirebaseMessaging
     @Published private(set) var signedInProvider: LoginProvider?
     @Published private(set) var albumCount: Int = 0
     @Published private(set) var logCount: Int = 0
-    // 오늘 음악 생성 횟수 (조회 전이거나 실패하면 nil -> 배지 미표시)
+    // 오늘 음악 생성 횟수 (한 번도 조회하지 못했으면 nil -> 배지 미표시)
     @Published private(set) var musicQuota: MusicQuota?
     @Published private(set) var isNotificationEnabled: Bool
     @Published private(set) var isAnalyticsCollectionEnabled: Bool
@@ -101,9 +101,11 @@ import FirebaseMessaging
         }
     }
 
-    // 오늘 음악 생성 횟수 조회 (실패해도 오류 안내 없이 배지만 숨김)
+    // 오늘 음악 생성 횟수 조회
+    // - 실패하면 오류 안내 없이 이전 횟수 유지 (잠깐의 네트워크 오류로 보이던 배지가 사라지지 않도록)
     func loadMusicQuota() async {
-        musicQuota = try? await quotaService.fetchQuota()
+        guard let quota = try? await quotaService.fetchQuota() else { return }
+        musicQuota = quota
     }
 
     // 실제 시스템 권한 상태와 토글 동기화
