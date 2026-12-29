@@ -624,9 +624,15 @@ struct MainTabBarView: View {
             presentLoadingViewFromNotification(albumId: id)
             isResolvingAlbumDetail = false
         case .deletedAlbum:
+            // 앨범 만들기를 작성 중이면 입력 내용이 사라지지 않도록 화면은 유지하고 안내만 표시
+            let isWritingAlbum = isPresentingMakeAlbum && !isPresentingLoadingView
             closeLoadingViewForNotification()
-            isPresentingMakeAlbum = false
-            returnHomeWithDeletedAlbumToast()
+            if isWritingAlbum {
+                isResolvingAlbumDetail = false
+                showNotificationToast(Constants.deletedAlbumToastMessage)
+            } else {
+                returnHomeWithDeletedAlbumToast()
+            }
         }
     }
 
