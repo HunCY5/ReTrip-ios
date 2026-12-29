@@ -57,6 +57,7 @@ struct MainTabBarView: View {
         static let hideLoadingToastBottomPadding: CGFloat = 88
         static let hideLoadingToastAnimationDuration: Double = 3.0
         static let deletedAlbumToastMessage = "이미 삭제된 앨범 입니다"
+        static let failedAlbumToastMessage = "음악 생성에 실패했어요. 다시 만들어 주세요."
     }
 
     // 현재 선택된 탭 (기본값: 홈)
@@ -66,6 +67,8 @@ struct MainTabBarView: View {
     @State private var isPresentingLoadingView = false
     // 실패 알림으로 앨범 만들기를 열 때 채울 실패한 앨범 정보
     @State private var makeAlbumRetrySource: MakeAlbumRetrySource? = nil
+    // 앨범 만들기 화면 식별자 (바꾸면 입력 내용이 남지 않은 새 화면으로 열림)
+    @State private var makeAlbumViewID = UUID()
 
     // 앨범 생성 로딩 관련 상태
     @State private var isAlbumCreating = false                                                  // 요청 진행 중 여부
@@ -74,8 +77,10 @@ struct MainTabBarView: View {
     @State private var albumRetryAction: (() -> Void)? = nil                                  // 네트워크 오류 재시도 클로저
     @State private var hiddenLoadingToastMessage: String? = nil
     @State private var hiddenLoadingToastIconName: String? = nil
-    // 완료 알림 상세 진입 전 데이터 조회 중 화면 전환 가리는 상태
+    // 완료·생성 중 알림으로 이동하기 전 데이터 조회 중 화면 전환 가리는 상태
     @State private var isResolvingAlbumDetail = false
+    // 생성 중 알림의 앨범 상태 조회 작업 (다른 알림을 누르면 취소)
+    @State private var creatingAlbumTask: Task<Void, Never>? = nil
     @State private var presentedAlbumDetail: PendingAlbumDetailPresentation? = nil
 
     // MainTabBarView 자체 커버(presentedAlbumDetail) dismiss 완료 후 진입할  albumId
@@ -324,6 +329,7 @@ struct MainTabBarView: View {
                         albumLoadingError = .limitExceeded
                     }
                 )
+                .id(makeAlbumViewID)
                 .transition(makeAlbumTransition)
                 .zIndex(1)
             }
@@ -502,26 +508,15 @@ struct MainTabBarView: View {
     }
 
     private func handlePendingNotificationAction(_ action: NotificationNavigationAction) {
+        cancelCreatingAlbumTask()
+
         switch action {
         case .openMakeAlbum:
             presentMakeAlbumFromNotification(retrySource: nil)
         case .openFailedAlbum(let albumId):
             Task { await openFailedAlbum(albumId: albumId.flatMap { Int($0) }) }
         case .openAlbumCreationLoading(let albumId):
-            if let albumId, let id = Int(albumId) {
-                creatingAlbumId = id
-            }
-            // isPresentingLoadingView: Task 시작 전에 동기로 확정 -> 레이스 방지
-            withAnimation(.easeInOut(duration: 0.18)) {
-                isTabBarHidden = true
-            }
-            withAnimation(.easeInOut(duration: 0.24)) {
-                isPresentingLoadingView = true
-            }
-            // 상태 확정 후 완료 감시 시작
-            if let albumId, let id = Int(albumId) {
-                Task { await mainPageViewModel.handleAlbumCompleted(albumId: id) }
-            }
+            openCreatingAlbum(albumId: albumId.flatMap { Int($0) })
         case .openAlbumDetail(let albumId):
             // 로딩뷰 체류 중 완료 알림 탭 시 onChange 리스너 가드를 선제 차단
             creatingAlbumId = nil
@@ -581,6 +576,96 @@ struct MainTabBarView: View {
         }
     }
 
+    // 생성 중 알림: 앨범 상태를 조회해 상세·앨범 만들기·생성 대기 화면·홈 중 알맞은 화면으로 이동
+    private func openCreatingAlbum(albumId: Int?) {
+        // 이 앨범의 대기 화면을 이미 보고 있으면 화면은 유지하고 완료 여부만 다시 확인
+        // (생성 요청 중에는 creatingAlbumId가 이전 앨범을 가리킬 수 있어 제외)
+        if let albumId, isPresentingLoadingView, !isAlbumCreating, creatingAlbumId == albumId {
+            Task { await mainPageViewModel.handleAlbumCompleted(albumId: albumId) }
+            return
+        }
+
+        isResolvingAlbumDetail = true
+        creatingAlbumTask = Task {
+            let destination = await CreatingAlbumDestination.resolve(
+                albumId: albumId,
+                fetchAlbum: { try await albumService.fetchAlbum(albumId: $0) }
+            )
+            // 조회 중 다른 알림을 누른 경우: 나중에 누른 알림의 이동을 따름
+            guard !Task.isCancelled else { return }
+            creatingAlbumTask = nil
+            moveToCreatingAlbumDestination(destination)
+        }
+    }
+
+    // 조회 화면 가림을 해제하면서 진행 중인 앨범 상태 조회 취소
+    private func cancelCreatingAlbumTask() {
+        guard let task = creatingAlbumTask else { return }
+        task.cancel()
+        creatingAlbumTask = nil
+        isResolvingAlbumDetail = false
+    }
+
+    private func moveToCreatingAlbumDestination(_ destination: CreatingAlbumDestination) {
+        switch destination {
+        case .albumDetail(let id):
+            // 열려 있는 상세를 닫고 이동하는 경우에만 먼저 해제 (바로 이동하면 상세가 열린 뒤 해제됨)
+            if appState.isAlbumDetailPresented {
+                isResolvingAlbumDetail = false
+            }
+            handlePendingNotificationAction(.openAlbumDetail(albumId: String(id)))
+        case .makeAlbum(let retrySource):
+            closeLoadingViewForNotification()
+            mainPageViewModel.handleMusicGenerationFailedPush(albumId: retrySource.albumId)
+            presentMakeAlbumFromNotification(retrySource: retrySource)
+            showNotificationToast(Constants.failedAlbumToastMessage)
+            isResolvingAlbumDetail = false
+        case .creationLoading(let id):
+            presentLoadingViewFromNotification(albumId: id)
+            isResolvingAlbumDetail = false
+        case .deletedAlbum:
+            closeLoadingViewForNotification()
+            isPresentingMakeAlbum = false
+            returnHomeWithDeletedAlbumToast()
+        }
+    }
+
+    // 다른 앨범의 생성 대기 화면과 그 아래 남아 있는 앨범 만들기 화면 정리
+    private func closeLoadingViewForNotification() {
+        creatingAlbumId = nil
+        albumLoadingError = nil
+        guard isPresentingLoadingView else { return }
+        isPresentingLoadingView = false
+        isPresentingMakeAlbum = false
+        makeAlbumViewID = UUID()
+    }
+
+    // 생성 중 알림에서 생성 대기 화면 진입 후 완료 감시 시작
+    private func presentLoadingViewFromNotification(albumId: Int) {
+        // isPresentingLoadingView: Task 시작 전에 동기로 확정 -> 레이스 방지
+        creatingAlbumId = albumId
+        albumLoadingError = nil
+        withAnimation(.easeInOut(duration: 0.18)) {
+            isTabBarHidden = true
+        }
+        withAnimation(.easeInOut(duration: 0.24)) {
+            isPresentingLoadingView = true
+        }
+        Task { await mainPageViewModel.handleAlbumCompleted(albumId: albumId) }
+    }
+
+    private func returnHomeWithDeletedAlbumToast() {
+        selectedTab = .home
+        isTabBarHidden = false
+        isResolvingAlbumDetail = false
+        showNotificationToast(Constants.deletedAlbumToastMessage)
+    }
+
+    private func showNotificationToast(_ message: String) {
+        hiddenLoadingToastIconName = "exclamationmark.circle"
+        hiddenLoadingToastMessage = message
+    }
+
     // 백그라운드에서 수신했으나 탭되지 않은 COMPLETED 알림을 찾아 handleAlbumCompleted로 소비
     // 처리된 알림은 알림 센터에서 제거하여 중복 처리 방지
     private func consumeDeliveredCompletedNotifications() async {
@@ -609,11 +694,7 @@ struct MainTabBarView: View {
         guard let detail = try? await albumService.fetchAlbum(albumId: id) else {
             await MainActor.run {
                 // 조회 실패 시 홈으로 복귀하고 전환 상태만 정리
-                selectedTab = .home
-                isTabBarHidden = false
-                isResolvingAlbumDetail = false
-                hiddenLoadingToastIconName = "exclamationmark.circle"
-                hiddenLoadingToastMessage = Constants.deletedAlbumToastMessage
+                returnHomeWithDeletedAlbumToast()
             }
             return
         }

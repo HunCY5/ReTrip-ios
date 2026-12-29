@@ -172,9 +172,7 @@ struct NotificationView: View {
 
         switch item.type {
         case .generating(let albumId):
-            // TODO: 서버 연동 시, 해당 앨범의 로딩 페이지 이동
-            // 현재는 새 MakeAlbumView를 열며, 이전 로딩 상태는 복원되지 않음
-            // MakeAlbumViewModel: AppState or 상위 레벨에서 보존 필요
+            // 앨범 상태에 따라 앨범 상세·앨범 만들기·생성 대기 화면·홈으로 이동
             appState.pendingNotificationAction = .openAlbumCreationLoading(albumId: albumId)
 
         case .completed(let albumId):
