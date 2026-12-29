@@ -270,10 +270,7 @@ private struct NotificationRow: View {
             return "\(days)일 전"
         }
 
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ko_KR")
-        formatter.dateFormat = "M월 d일"
-        return formatter.string(from: date)
+        return date.appFormatted(.monthDay)
     }
 }
 

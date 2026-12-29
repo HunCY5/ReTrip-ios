@@ -150,14 +150,6 @@ extension Date {
 
     // 화면 표시용 포맷
     var albumDateString: String {
-        Self.albumDateFormatter.string(from: self)
+        appFormatted(.date)
     }
-
-    private static let albumDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ko_KR")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy년 M월 d일"
-        return formatter
-    }()
 }

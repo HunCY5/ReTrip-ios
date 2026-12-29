@@ -128,7 +128,6 @@ struct PhotoSlot: Identifiable {
         static let photoSizeLimitMessage = "10MB보다 작은 사진을 골라주세요."
         static let saveValidationMessage = "이야기를 작성해야 저장할 수 있어요."
         static let saveErrorMessage = "저장 중 오류가 발생했어요."
-        static let timeFormat = "a h:mm"
     }
 
     // MARK: - Init
@@ -170,10 +169,7 @@ struct PhotoSlot: Identifiable {
     // MARK: - Methods
 
     func insertCurrentTime() {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ko_KR")
-        formatter.dateFormat = Constants.timeFormat
-        let stamp = "\(formatter.string(from: Date())) "
+        let stamp = "\(Date().appFormatted(.time)) "
         // 글자 수 제한 초과 시, 타임스탬프 입력 제한
         guard logText.count + stamp.count <= Self.maxDescriptionLength else { return }
         logText += stamp

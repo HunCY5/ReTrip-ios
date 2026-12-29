@@ -801,30 +801,13 @@ private extension AlbumDetailView {
         
         albumTitle = detail.title?.isEmpty == false ? (detail.title ?? albumTitle) : albumTitle
         albumDestination = detail.region
-        albumDateText = formatDateRange(
+        albumDateText = TravelDateText.range(
             startRaw: detail.travelStartDate,
             endRaw: detail.travelEndDate
         )
         albumCoverImageUrl = detail.coverImageUrl
         titleContentY = .greatestFiniteMagnitude
         actionButtonsY = .greatestFiniteMagnitude
-    }
-    
-    func formatDateRange(startRaw: String, endRaw: String) -> String {
-        let input = DateFormatter()
-        input.locale = Locale(identifier: "en_US_POSIX")
-        input.dateFormat = "yyyy-MM-dd"
-        
-        let output = DateFormatter()
-        output.locale = Locale(identifier: "ko_KR")
-        output.dateFormat = "yyyy년 M월 d일"
-        
-        guard let start = input.date(from: startRaw),
-              let end = input.date(from: endRaw) else {
-            return "\(startRaw) - \(endRaw)"
-        }
-        
-        return "\(output.string(from: start)) - \(output.string(from: end))"
     }
 }
 

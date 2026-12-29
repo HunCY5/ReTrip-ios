@@ -709,7 +709,7 @@ struct MainTabBarView: View {
             albumId: id,
             title: detail.title ?? "",
             destination: detail.region,
-            dateText: "\(formatDate(detail.travelStartDate)) - \(formatDate(detail.travelEndDate))",
+            dateText: TravelDateText.range(startRaw: detail.travelStartDate, endRaw: detail.travelEndDate),
             coverImageUrl: detail.coverImageUrl,
             contentState: .empty,
             musicUrl: detail.musicUrl
@@ -719,16 +719,6 @@ struct MainTabBarView: View {
             // 상세페이지 먼저 표시 -> 배경에서 탭 전환이 보이지 않게 처리
             presentedAlbumDetail = PendingAlbumDetailPresentation(displayModel: displayModel, source: source)
         }
-    }
-
-    private func formatDate(_ raw: String) -> String {
-        let input = DateFormatter()
-        input.dateFormat = "yyyy-MM-dd"
-        let output = DateFormatter()
-        output.locale = Locale(identifier: "ko_KR")
-        output.dateFormat = "yyyy년 M월 d일"
-        guard let date = input.date(from: raw) else { return raw }
-        return output.string(from: date)
     }
 }
 

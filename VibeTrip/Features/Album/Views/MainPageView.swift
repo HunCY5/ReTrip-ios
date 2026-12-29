@@ -498,23 +498,12 @@ enum MainPageCarouselLogic {
 
 private extension AlbumCard {
 
-    // "yyyy-MM-dd" -> "yyyy년 M월 d일" 포맷팅
-    private func formatDate(_ raw: String) -> String {
-        let input = DateFormatter()
-        input.dateFormat = "yyyy-MM-dd"
-        let output = DateFormatter()
-        output.locale = Locale(identifier: "ko_KR")
-        output.dateFormat = "yyyy년 M월 d일"
-        guard let date = input.date(from: raw) else { return raw }
-        return output.string(from: date)
-    }
-
     func toDisplayModel() -> AlbumDetailDisplayModel {
         AlbumDetailDisplayModel(
             albumId: id,
             title: title ?? "",
             destination: location,
-            dateText: "\(formatDate(startDate)) - \(formatDate(endDate))",
+            dateText: TravelDateText.range(startRaw: startDate, endRaw: endDate),
             coverImageUrl: coverImageUrl,
             contentState: .empty,
             musicUrl: nil

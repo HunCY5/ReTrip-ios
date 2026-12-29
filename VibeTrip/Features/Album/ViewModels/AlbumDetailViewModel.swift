@@ -298,13 +298,9 @@ import Combine
     
     // postedAt(ISO8601) 기준 날짜별 그룹핑
     var groupedLogs: [(dateLabel: String, logs: [AlbumLogEntry])] {
-        let labelFormatter = DateFormatter()
-        labelFormatter.locale = Locale(identifier: "ko_KR")
-        labelFormatter.dateFormat = "M월 d일 EEEE"
-        
         let grouped = Dictionary(grouping: logs) { entry -> String in
             guard let date = Self.parseISO8601Date(entry.postedAt) else { return "" }
-            return labelFormatter.string(from: date)
+            return date.appFormatted(.monthDayWeekday)
         }
         
         return grouped.compactMap { label, items -> (String, [AlbumLogEntry])? in

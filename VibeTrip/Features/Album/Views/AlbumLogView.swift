@@ -203,7 +203,7 @@ private extension AlbumLogView {
     // 날짜 섹션
     var dateHeader: some View {
         VStack(spacing: 0) {
-            Text(viewModel.createdDate, formatter: Self.dateFormatter)
+            Text(viewModel.createdDate.appFormatted(.date))
                 .font(.setPretendard(weight: .regular, size: 16))
                 .foregroundStyle(Color("GrayScale/300"))
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -374,14 +374,6 @@ private extension AlbumLogView {
 // MARK: - Helpers
 
 private extension AlbumLogView {
-
-    // 날짜 헤더 포맷
-    static let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ko_KR")
-        formatter.dateFormat = "yyyy년 M월 d일"
-        return formatter
-    }()
 
     // 네비게이션 타이틀 분기
     var navTitle: String {
